@@ -1,6 +1,6 @@
 module github.com/SeredaLabs/mcp-connect
 
-go 1.27.2
+go 1.27.4
 
 require (
 	fyne.io/fyne/v2 v2.8.2
