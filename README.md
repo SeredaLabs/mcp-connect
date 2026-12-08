@@ -47,6 +47,8 @@ The demo was recorded with version 0.4.4. The current interface has an updated i
 
 ## 🔌 Get connected
 
+> **Workspace preview (`codex/workspace-interface`, unreleased):** the window now has **Connections**, **Capabilities** and **Diagnostics** tabs. Connection settings open for new profiles and collapse after saving. Enable **Keep enabled for other MCP apps** to save a profile without automatic client registration. **Connection parameters** provides the executable, `serve <profile-ID>` arguments and a vendor-neutral JSON entry without secrets. Save pending edits first. The Capabilities tab shows tools from the last explicit check; resources and prompts are not inspected. Diagnostics separates server checks from client registration results. The instructions below also cover the published 0.4.14 UI.
+
 1. Open [Download MCP Connect](https://seredalabs.github.io/mcp-connect/). It detects your OS and selects the installer when processor information is available; otherwise choose your processor. Portable archives and all packages remain available.
 2. Install it and open **MCP Connect** from Applications or your application menu. For a portable archive, extract it to a permanent location first.
 3. Enter a connection name and the final **HTTPS MCP endpoint**.

@@ -10,6 +10,9 @@ choose registration mechanisms. Profile flags and stable IDs remain unchanged.
 
 Here, a client adapter manages local registration. The `mcp-connect serve <profile-ID>` process is the separate runtime transport started by an AI client; its authentication, vault access and recovery behavior are outside this refactor.
 
+
+The unreleased workspace UI adds an optional vendor-neutral `manual` profile flag to keep a profile enabled without automatic registrations. It does not add an adapter or change the registration contract. Launch parameters use the existing stdio bridge. Older versions ignore this flag; saving a manual-only profile in an older UI can disable it.
+
 ## Operation contract
 
 ```go

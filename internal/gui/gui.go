@@ -43,6 +43,9 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	var loading bool
 	var savedProfile *core.Connection
 	var credentialsChanged bool
+	var workspace *workspaceView
+	var refreshWorkspace func()
+	manual := widget.NewCheck("Keep enabled for other MCP apps", nil)
 	clientResults := map[string]map[string]core.ClientResult{}
 	retryButtons := map[string]*widget.Button{}
 	changes := widget.NewLabel("Changes apply when you choose Save & Apply.")
@@ -95,6 +98,8 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	chatgpt := newHintCheck("ChatGPT Desktop", func() string { return clientHoverHint("chatgpt") })
 	status := widget.NewLabel("Add a connection, then test and connect.")
 	status.Truncation = fyne.TextTruncateEllipsis
+	actionStatus := widget.NewLabel("Ready")
+	actionStatus.Truncation = fyne.TextTruncateEllipsis
 	details := widget.NewLabel("")
 	details.Truncation = fyne.TextTruncateEllipsis
 	details.Hide()
@@ -113,6 +118,9 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		} else {
 			details.Show()
 		}
+		if refreshWorkspace != nil {
+			refreshWorkspace()
+		}
 	}
 	var list *widget.List
 	var buttons []*widget.Button
@@ -128,7 +136,10 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	}
 	formDirty := func() bool {
 		if savedProfile == nil {
-			return name.Text != "" || endpoint.Text != "" || login.Text != "" || password.Text != ""
+			return name.Text != "" || endpoint.Text != "" || login.Text != "" || password.Text != "" || manual.Checked
+		}
+		if manual.Checked != savedProfile.Manual {
+			return true
 		}
 		if credentialsChanged || strings.TrimSpace(name.Text) != savedProfile.Name || strings.TrimSpace(endpoint.Text) != savedProfile.URL || currentAuth() != core.AuthMode(savedProfile.AuthType) || (currentAuth() == core.AuthAPIKey && core.APIKeyHeader(apiHeader.Selected) != core.APIKeyHeader(savedProfile.AuthHeader)) {
 			return true
@@ -139,6 +150,12 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			}
 		}
 		return false
+	}
+	refreshWorkspace = func() {
+		actionStatus.SetText(status.Text)
+		if workspace != nil {
+			workspace.refresh(savedProfile, formDirty(), busy, verified, checkedAt, status.Text, fullDetails)
+		}
 	}
 	refreshStatus := func() {
 		chosen := chosenClients()
@@ -162,12 +179,13 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 				}
 			}
 		}
+		refreshWorkspace()
 		if formDirty() {
 			changes.SetText("Unsaved changes · choose Save & Apply.")
 		} else if savedProfile != nil && !savedProfile.Enabled {
 			changes.SetText("Profile disabled. Save & Apply reconnects the selected clients.")
 		} else {
-			changes.SetText("Select clients, then Save & Apply. Badges open settings.")
+			changes.SetText("Client setup is optional with universal access. Badges open settings.")
 		}
 	}
 
@@ -236,6 +254,11 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		}
 	}
 
+	manual.OnChanged = func(bool) {
+		if !loading {
+			refreshStatus()
+		}
+	}
 	reload := func() {
 		cs, e := store.Load()
 		if e != nil {
@@ -273,6 +296,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		codex.SetChecked(core.FindClient("codex") != "")
 		desktop.SetChecked(core.FindClient("claude-desktop") != "")
 		chatgpt.SetChecked(false)
+		manual.SetChecked(false)
 		setDetails("")
 		status.SetText("New connection")
 		serverLamp.Set("Server not checked", neutralTone)
@@ -332,6 +356,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		codex.SetChecked(c.Codex)
 		desktop.SetChecked(c.ClaudeDesktop)
 		chatgpt.SetChecked(c.ChatGPT)
+		manual.SetChecked(c.Manual)
 		setDetails("")
 		status.SetText("Saved connection")
 		feedbackLamp.Set("Saved", blueTone)
@@ -344,7 +369,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		if id == "" {
 			id = core.NewID()
 		}
-		c := core.Connection{AuthType: currentAuth(), ID: id, Name: strings.TrimSpace(name.Text), URL: strings.TrimSpace(endpoint.Text), Claude: claude.Checked, Codex: codex.Checked, ClaudeDesktop: desktop.Checked, ChatGPT: chatgpt.Checked, Enabled: true}
+		c := core.Connection{AuthType: currentAuth(), ID: id, Name: strings.TrimSpace(name.Text), URL: strings.TrimSpace(endpoint.Text), Claude: claude.Checked, Codex: codex.Checked, ClaudeDesktop: desktop.Checked, ChatGPT: chatgpt.Checked, Manual: manual.Checked, Enabled: true}
 		if currentAuth() == core.AuthAPIKey {
 			c.AuthHeader = apiHeader.Selected
 		}
@@ -385,6 +410,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			codex.Disable()
 			desktop.Disable()
 			chatgpt.Disable()
+			manual.Disable()
 		} else {
 			authMethod.Enable()
 			apiHeader.Enable()
@@ -392,6 +418,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			codex.Enable()
 			desktop.Enable()
 			chatgpt.Enable()
+			manual.Enable()
 		}
 	}
 	work := func(kind string, job func() (string, string, error), after func()) {
@@ -501,11 +528,18 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			details.SetText("New adapter sessions are blocked. Close any existing client sessions.")
 		} else {
 			status.SetText("Applied · restart your clients")
+			if c.Manual && !c.ChatGPT && !c.Codex && !c.Claude && !c.ClaudeDesktop {
+				status.SetText("Universal connection ready")
+			}
 			feedbackLamp.Set("Applied", blueTone)
 			if c.ChatGPT {
 				details.SetText("Restart clients. Enable the ChatGPT plugin in a local-execution chat.")
 			} else {
-				details.SetText("Client settings saved. Test Server checks the remote connection separately.")
+				if c.Manual && !c.Codex && !c.Claude && !c.ClaudeDesktop {
+					details.SetText("Open Connection parameters to configure another local MCP app. Test Server checks the remote connection separately.")
+				} else {
+					details.SetText("Client settings saved. Test Server checks the remote connection separately.")
+				}
 			}
 		}
 	}
@@ -516,9 +550,9 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			return
 		}
 		existing, findErr := store.Find(c.ID)
-		if !c.Claude && !c.Codex && !c.ClaudeDesktop && !c.ChatGPT {
+		if !c.Manual && !c.Claude && !c.Codex && !c.ClaudeDesktop && !c.ChatGPT {
 			if findErr != nil {
-				dialog.ShowInformation("Choose a client", "Select at least one client for this new connection.", w)
+				dialog.ShowInformation("Choose a client", "Enable universal access or select a client for this new connection.", w)
 				return
 			}
 			c.Enabled = false
@@ -565,6 +599,9 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			login.SetText("")
 			loadedEndpoint = ""
 			loading = false
+			if workspace != nil {
+				workspace.settings.Close(0)
+			}
 			pageTitle.Text = c.Name
 			pageTitle.Refresh()
 			showReport(c, report)
@@ -590,6 +627,10 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		}, func() {
 			loading = true
 			defer func() { loading = false }()
+			if workspace != nil {
+				workspace.tabs.SelectIndex(0)
+				workspace.settings.Open(0)
+			}
 			authMethod.SetSelected(authLabels[core.AuthMode(cred.AuthType)])
 			apiHeader.SetSelected(headerLabel(cred.AuthHeader))
 			login.SetText(cred.Login)
@@ -790,7 +831,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	title.TextStyle.Bold = true
 	settingsCard := panel(container.NewVBox(container.NewBorder(nil, nil, title, edit), fields), 12)
 	clients := container.NewGridWithColumns(2, group("OpenAI", clientRow(chatgpt, "chatgpt"), clientRow(codex, "codex")), group("Anthropic", clientRow(desktop, "claude-desktop"), clientRow(claude, "claude")))
-	clientsTitle := canvas.NewText("Connect your apps", ink)
+	clientsTitle := canvas.NewText("Automatic app setup", ink)
 	clientsTitle.TextSize = 16
 	clientsTitle.TextStyle.Bold = true
 	connectionHelp := widget.NewButtonWithIcon("How to connect", theme.HelpIcon(), func() {
@@ -800,7 +841,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			return widget.NewAccordionItem(title, text)
 		}
 		basics := widget.NewAccordion(
-			section("Connect once", "Choose your clients, then Save & Apply. Checkboxes are your choices; badges show registration. Unsaved changes do not alter clients. Test Server checks only the server. Changing client choices does not require a server check. Retry fixes one failed client. Restart clients and start a new chat after applying."),
+			section("Connect once", "Enable universal access to keep a profile available for other MCP apps, or choose clients for automatic setup. Then Save & Apply. Checkboxes are your choices; badges show registration. Unsaved changes do not alter clients. Test Server checks only the server. Changing client choices does not require a server check. Retry fixes one failed client. Restart clients and start a new chat after applying."),
 			section("OpenAI", "Codex uses a local MCP adapter. ChatGPT Desktop uses a local plugin: enable it in a chat that runs on this computer. The plugin can also appear in Codex. Codex keeps its direct MCP entry for CLI and IDE compatibility. If both entries appear in a Codex session, enable only one there. Click a status badge to open settings."),
 			section("Anthropic", "Claude Code registers for all projects of this user. Claude Desktop registers for its local chat, not Cowork or claude.ai. Click a status badge for the app’s MCP settings. Configuration files are available as an additional action."),
 			section("Web & mobile", "This utility configures this computer. A regular browser or mobile chat does not load its local adapter. Those surfaces need a separate remote integration."))
@@ -823,11 +864,13 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	})
 	viewDetails.Importance = widget.LowImportance
 	status.TextStyle.Bold = true
-	feedback := panel(container.NewVBox(container.NewBorder(nil, nil, feedbackLamp, viewDetails, status), details, progress), 10)
-	content := container.NewVBox(settingsCard, spacer(4), clientsCard)
+	feedback := panel(container.NewVBox(container.NewBorder(nil, nil, feedbackLamp, viewDetails, status), details), 10)
+	workspace = newWorkspaceView(a, w, settingsCard, clientsCard, feedback, manual, func() (*core.Connection, bool) {
+		return savedProfile, savedProfile != nil && savedProfile.Enabled && !busy && !formDirty()
+	}, integrator.Executable)
 	header := pad(container.NewBorder(nil, nil, nil, serverLamp, pageTitle), 12)
-	footer := pad(container.NewVBox(changes, feedback, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 10)
-	right := container.NewBorder(header, footer, nil, nil, container.NewVScroll(pad(container.NewVBox(content), 12)))
+	footer := pad(container.NewVBox(actionStatus, changes, progress, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 10)
+	right := container.NewBorder(header, footer, nil, nil, workspace.tabs)
 
 	brand := canvas.NewText("MCP Connect", ink)
 	brand.TextSize = 18

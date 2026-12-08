@@ -39,6 +39,14 @@ func walkFlow(o fyne.CanvasObject, visit func(fyne.CanvasObject)) {
 		for _, child := range v.Objects {
 			walkFlow(child, visit)
 		}
+	case *container.AppTabs:
+		for _, item := range v.Items {
+			walkFlow(item.Content, visit)
+		}
+	case *widget.Accordion:
+		for _, item := range v.Items {
+			walkFlow(item.Detail, visit)
+		}
 	case *container.Scroll:
 		walkFlow(v.Content, visit)
 	case *hintCheck:
@@ -159,6 +167,66 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		t.Fatal("offline client addition failed", err)
 	}
 	captureFlow(t, w, "applied")
+	var manual *widget.Check
+	var tabs *container.AppTabs
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if v, ok := o.(*widget.Check); ok && v.Text == "Keep enabled for other MCP apps" {
+			manual = v
+		}
+		if v, ok := o.(*container.AppTabs); ok {
+			tabs = v
+		}
+	})
+	if manual == nil || tabs == nil || len(tabs.Items) != 3 {
+		t.Fatal("missing workspace controls")
+	}
+	desktop.SetChecked(false)
+	manual.SetChecked(true)
+	test.Tap(save)
+	select {
+	case <-a.driver.done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("manual-only save did not finish")
+	}
+	stored, _ = s.Find(c.ID)
+	if !stored.Enabled || !stored.Manual || stored.ClaudeDesktop || stored.Codex {
+		t.Fatal("manual-only profile not preserved", stored)
+	}
+	if _, exists, err := i.Read("claude-desktop", c.ID); err != nil || exists {
+		t.Fatal("manual mode left an automatic registration", err)
+	}
+	var launch *widget.Button
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if v, ok := o.(*widget.Button); ok && v.Text == "Connection parameters" {
+			launch = v
+		}
+	})
+	if launch == nil || launch.Disabled() {
+		t.Fatal("saved manual profile has no launch parameters")
+	}
+	captureFlow(t, w, "workspace-connections")
+	w.Resize(fyne.NewSize(960, 680))
+	captureFlow(t, w, "workspace-compact")
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if scroll, ok := o.(*container.Scroll); ok && scroll.Visible() && scroll.Content.Size().Width > scroll.Size().Width+1 {
+			t.Errorf("workspace content overflows: viewport %.1f, content %.1f", scroll.Size().Width, scroll.Content.Size().Width)
+		}
+	})
+	w.Resize(fyne.NewSize(1020, 800))
+	tabs.SelectIndex(1)
+	captureFlow(t, w, "workspace-capabilities")
+	tabs.SelectIndex(2)
+	captureFlow(t, w, "workspace-diagnostics")
+	tabs.SelectIndex(0)
+	codex.SetChecked(true)
+	if !launch.Disabled() {
+		t.Fatal("unsaved changes still allow export")
+	}
+	codex.SetChecked(false)
+	if launch.Disabled() {
+		t.Fatal("reverted choices did not restore export")
+	}
+
 	// Explain the actual unsaved combination, without installing either mode.
 	codex.SetChecked(true)
 	var chatgpt *widget.Check
