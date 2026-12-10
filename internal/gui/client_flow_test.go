@@ -47,6 +47,8 @@ func walkFlow(o fyne.CanvasObject, visit func(fyne.CanvasObject)) {
 		for _, item := range v.Items {
 			walkFlow(item.Detail, visit)
 		}
+	case *container.ThemeOverride:
+		walkFlow(v.Content, visit)
 	case *container.Scroll:
 		walkFlow(v.Content, visit)
 	case *widget.PopUp:
@@ -136,7 +138,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	if retry == nil {
 		t.Fatal("failed cleanup has no Retry")
 	}
-	w.Resize(fyne.NewSize(960, 800))
+	w.Resize(fyne.NewSize(960, 720))
 	assertCompactFits(t, w)
 	captureFlow(t, w, "cleanup-retry")
 	w.Resize(fyne.NewSize(1020, 800))
@@ -218,7 +220,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		t.Fatal("saved universal profile missing setup actions")
 	}
 	captureFlow(t, w, "compact-overview")
-	w.Resize(fyne.NewSize(960, 800))
+	w.Resize(fyne.NewSize(960, 720))
 	captureFlow(t, w, "compact-minimum")
 	assertCompactFits(t, w)
 	var authControls int
@@ -237,7 +239,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	if !launch.Disabled() || !vscode.Disabled() {
 		t.Fatal("unsaved changes allow export")
 	}
-	w.Resize(fyne.NewSize(960, 800))
+	w.Resize(fyne.NewSize(960, 720))
 	w.Content().Refresh()
 	assertCompactFits(t, w)
 	w.Resize(fyne.NewSize(1020, 800))

@@ -35,7 +35,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	a.SetIcon(brandIcon)
 	a.Settings().SetTheme(&connectTheme{})
 	w := a.NewWindow("MCP Connect")
-	w.Resize(fyne.NewSize(1020, 800))
+	w.Resize(fyne.NewSize(1020, 720))
 	w.SetMaster()
 	var connections []core.Connection
 	var selected string
@@ -849,7 +849,9 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	}, integrator.Executable)
 	header := pad(container.NewBorder(nil, nil, nil, container.NewHBox(serverLamp, enabled), pageTitle), 8)
 	footer := pad(container.NewVBox(container.NewThemeOverride(changes, footerTheme), feedback, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 8)
-	right := container.NewBorder(header, footer, nil, nil, overview.content)
+	// Compact control padding leaves room for macOS menu bar, title bar and
+	// Dock on laptop displays without reducing text size or hiding actions.
+	right := container.NewThemeOverride(container.NewBorder(header, footer, nil, nil, overview.content), &headerActionTheme{Theme: a.Settings().Theme()})
 
 	brand := canvas.NewText("MCP Connect", ink)
 	brand.TextSize = 18
@@ -1003,7 +1005,7 @@ func panel(o fyne.CanvasObject, padding float32) fyne.CanvasObject {
 
 type shellLayout struct{}
 
-func (*shellLayout) MinSize(objects []fyne.CanvasObject) fyne.Size { return fyne.NewSize(960, 800) }
+func (*shellLayout) MinSize(objects []fyne.CanvasObject) fyne.Size { return fyne.NewSize(960, 720) }
 func (*shellLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 	objects[0].Move(fyne.NewPos(0, 0))
 	objects[0].Resize(fyne.NewSize(220, size.Height))
