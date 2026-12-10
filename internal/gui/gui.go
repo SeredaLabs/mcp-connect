@@ -845,9 +845,8 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		popup.Show()
 	})
 	viewDetails.Importance = widget.LowImportance
-	status.TextStyle.Bold = true
 	footerTheme := &headerActionTheme{Theme: a.Settings().Theme()}
-	statusCopy := container.NewThemeOverride(container.NewVBox(status, detailSummary), &statusTextTheme{Theme: a.Settings().Theme()})
+	statusCopy := container.NewThemeOverride(container.NewVBox(layout.NewSpacer(), detailSummary, layout.NewSpacer()), &statusTextTheme{Theme: a.Settings().Theme()})
 	feedback := panel(container.NewBorder(nil, nil, container.NewThemeOverride(feedbackLamp, footerTheme), container.NewThemeOverride(viewDetails, footerTheme), statusCopy), 6)
 	overview = newCompactView(a, w, settingsCard, clientsHeader, clientCards, nil, func() (*core.Connection, bool) {
 		return savedProfile, savedProfile != nil && savedProfile.Enabled && !busy && !formDirty()
@@ -1027,7 +1026,7 @@ func (t *headerActionTheme) Size(name fyne.ThemeSizeName) float32 {
 	return t.Theme.Size(name)
 }
 
-// The status card supplies its own insets around these two text lines.
+// The status card supplies its own insets around the explanation.
 type statusTextTheme struct{ fyne.Theme }
 
 func (t *statusTextTheme) Size(name fyne.ThemeSizeName) float32 {
