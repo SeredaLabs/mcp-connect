@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -64,6 +65,9 @@ func TestManualSetupActionsStayOutsideCodeScroll(t *testing.T) {
 		if position.Y < 0 || position.Y+button.Size().Height > w.Canvas().Size().Height+1 {
 			t.Fatal("setup action outside window", position, button.Size())
 		}
+	}
+	if math.Abs(float64(a.Driver().AbsolutePositionForObject(copy).Y-a.Driver().AbsolutePositionForObject(close).Y)) > 1 {
+		t.Fatal("footer actions are not aligned")
 	}
 	test.Tap(copy)
 	if a.Clipboard().Content() != options[0].CopyText {

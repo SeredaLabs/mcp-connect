@@ -91,8 +91,10 @@ func showManualSettings(a fyne.App, w fyne.Window, options []core.ClientSettings
 	instructions := wrappedLabel("")
 	code := wrappedLabel("")
 	code.TextStyle.Monospace = true
+	code.Wrapping = fyne.TextWrapBreak
 	current := options[0]
 	copy := widget.NewButtonWithIcon("Copy configuration", theme.ContentCopyIcon(), func() { a.Clipboard().SetContent(current.CopyText) })
+	copy.Importance = widget.HighImportance
 	labels := make([]string, len(options))
 	for n, o := range options {
 		labels[n] = o.Title
@@ -109,9 +111,12 @@ func showManualSettings(a fyne.App, w fyne.Window, options []core.ClientSettings
 	})
 	selector.SetSelectedIndex(0)
 	top := container.NewVBox(selector, instructions)
-	footer := container.NewVBox(container.NewHBox(copy), wrappedLabel("Merge this entry with existing servers. Export does not confirm a working connection."))
-	body := container.NewBorder(top, footer, nil, nil, panel(container.NewVScroll(code), 10))
-	popup := dialog.NewCustom("Manual MCP setup", "Close", body, w)
-	popup.Resize(fyne.NewSize(660, 580))
+	var popup *dialog.CustomDialog
+	close := widget.NewButton("Close", func() { popup.Hide() })
+	actions := container.NewBorder(nil, nil, copy, close)
+	footer := container.NewVBox(wrappedLabel("Merge this entry with existing servers. Export does not confirm a working connection."), actions)
+	body := container.NewBorder(top, footer, nil, nil, panel(container.NewVScroll(code), 0))
+	popup = dialog.NewCustomWithoutButtons("Manual MCP setup", body, w)
+	popup.Resize(fyne.NewSize(660, 560))
 	popup.Show()
 }
