@@ -19,18 +19,18 @@ func TestCompactSetupState(t *testing.T) {
 	c := &core.Connection{ID: core.NewID(), Name: "Fixture", URL: "https://example.invalid/mcp", Enabled: true}
 	v := newCompactView(a, w, widget.NewLabel("Settings"), widget.NewLabel("Clients"), nil, widget.NewLabel("Last server check"), func() (*core.Connection, bool) { return c, true }, "/Applications/Test With Spaces.app/Contents/MacOS/mcp-connect")
 	w.SetContent(v.content)
-	w.Resize(fyne.NewSize(960, 680))
+	w.Resize(fyne.NewSize(960, 800))
 	w.Show()
 	v.refresh(c, false, false)
-	if v.launch.Disabled() || v.vscode.Disabled() || v.editor.Visible() {
-		t.Fatal("saved enabled profile should expose setup and collapse editor")
+	if v.launch.Disabled() || v.vscode.Disabled() || !v.editor.Visible() {
+		t.Fatal("saved profile should keep authorization visible and expose setup")
 	}
 	v.refresh(c, true, false)
 	if !v.launch.Disabled() || !v.vscode.Disabled() {
 		t.Fatal("export available with unsaved edits")
 	}
 	v.refresh(c, false, true)
-	if !v.launch.Disabled() || !v.edit.Disabled() {
+	if !v.launch.Disabled() || !v.vscode.Disabled() {
 		t.Fatal("setup available during operation")
 	}
 	c = &core.Connection{ID: core.NewID(), Name: "Other", URL: "https://other.invalid/mcp", Enabled: false}
@@ -40,7 +40,7 @@ func TestCompactSetupState(t *testing.T) {
 	if len(w.Canvas().Overlays().List()) != 0 {
 		t.Fatal("disabled setup action opened a dialog")
 	}
-	if !v.launch.Disabled() || v.host.Text != "other.invalid" {
+	if !v.launch.Disabled() || !v.editor.Visible() {
 		t.Fatal("profile switch leaked previous setup state")
 	}
 	v.refresh(nil, false, false)

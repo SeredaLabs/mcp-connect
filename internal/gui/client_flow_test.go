@@ -136,7 +136,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	if retry == nil {
 		t.Fatal("failed cleanup has no Retry")
 	}
-	w.Resize(fyne.NewSize(960, 680))
+	w.Resize(fyne.NewSize(960, 800))
 	assertCompactFits(t, w)
 	captureFlow(t, w, "cleanup-retry")
 	w.Resize(fyne.NewSize(1020, 800))
@@ -218,42 +218,26 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		t.Fatal("saved universal profile missing setup actions")
 	}
 	captureFlow(t, w, "compact-overview")
-	w.Resize(fyne.NewSize(960, 680))
+	w.Resize(fyne.NewSize(960, 800))
 	captureFlow(t, w, "compact-minimum")
 	assertCompactFits(t, w)
-	var editOverview *widget.Button
+	var authControls int
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if button, ok := o.(*widget.Button); ok && button.Text == "Edit" {
-			editOverview = button
+		if _, ok := o.(*authSelector); ok {
+			authControls++
 		}
 	})
-	if editOverview == nil {
-		t.Fatal("missing compact editor action")
+	if authControls != 1 || len(w.Canvas().Overlays().List()) != 0 {
+		t.Fatal("authorization must stay on the main screen")
 	}
-	test.Tap(editOverview)
-	if len(w.Canvas().Overlays().List()) != 0 {
-		t.Fatal("editing should stay in the main window")
-	}
-	assertCompactFits(t, w)
-	captureFlow(t, w, "compact-edit-inline")
-	var back *widget.Button
-	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if button, ok := o.(*widget.Button); ok && button.Text == "Back to overview" {
-			back = button
-		}
-	})
-	if back == nil || !back.Visible() {
-		t.Fatal("missing editor navigation")
-	}
-	test.Tap(back)
-	assertCompactFits(t, w)
+	captureFlow(t, w, "compact-single-screen")
 
 	w.Resize(fyne.NewSize(1020, 800))
 	codex.SetChecked(true)
 	if !launch.Disabled() || !vscode.Disabled() {
 		t.Fatal("unsaved changes allow export")
 	}
-	w.Resize(fyne.NewSize(960, 680))
+	w.Resize(fyne.NewSize(960, 800))
 	w.Content().Refresh()
 	assertCompactFits(t, w)
 	w.Resize(fyne.NewSize(1020, 800))

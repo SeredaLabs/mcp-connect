@@ -35,7 +35,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	a.SetIcon(brandIcon)
 	a.Settings().SetTheme(&connectTheme{})
 	w := a.NewWindow("MCP Connect")
-	w.Resize(fyne.NewSize(1020, 680))
+	w.Resize(fyne.NewSize(1020, 800))
 	w.SetMaster()
 	var connections []core.Connection
 	var selected string
@@ -60,7 +60,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	serverLamp := newIndicator("Server not checked", neutralTone)
 	feedbackLamp := newIndicator("Ready", neutralTone)
 	name := widget.NewEntry()
-	name.SetPlaceHolder("My overview")
+	name.SetPlaceHolder("My workspace")
 	endpoint := widget.NewEntry()
 	endpoint.SetPlaceHolder("https://mcp.example.com/mcp")
 	login := widget.NewEntry()
@@ -585,9 +585,6 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			login.SetText("")
 			loadedEndpoint = ""
 			loading = false
-			if overview != nil {
-				overview.setEditing(false)
-			}
 			pageTitle.Text = c.Name
 			pageTitle.Refresh()
 			showReport(c, report)
@@ -613,9 +610,6 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		}, func() {
 			loading = true
 			defer func() { loading = false }()
-			if overview != nil {
-				overview.setEditing(true)
-			}
 			authMethod.SetSelected(authLabels[core.AuthMode(cred.AuthType)])
 			apiHeader.SetSelected(headerLabel(cred.AuthHeader))
 			login.SetText(cred.Login)
@@ -805,11 +799,11 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	}
 	refreshAuthFields()
 	fields := container.NewVBox(
-		container.NewGridWithColumns(2, field("Connection name", name), field("Server HTTPS URL", endpoint)), authMethod, credentialFields)
+		container.NewGridWithColumns(2, field("Connection name", name), field("Server HTTPS URL", endpoint)), container.NewBorder(nil, nil, nil, edit, authMethod), credentialFields)
 	title := canvas.NewText("Connection settings", ink)
 	title.TextSize = 16
 	title.TextStyle.Bold = true
-	settingsCard := panel(container.NewVBox(container.NewBorder(nil, nil, title, edit), fields), 12)
+	settingsCard := panel(container.NewVBox(title, fields), 8)
 	clientCards := []fyne.CanvasObject{appCard("OpenAI", "Automatic", clientRow(chatgpt, "chatgpt"), clientRow(codex, "codex")), appCard("Anthropic", "Automatic", clientRow(desktop, "claude-desktop"), clientRow(claude, "claude"))}
 	clientsTitle := canvas.NewText("Connect your apps", ink)
 	clientsTitle.TextSize = 16
@@ -852,7 +846,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		return savedProfile, savedProfile != nil && savedProfile.Enabled && !busy && !formDirty()
 	}, integrator.Executable)
 	header := pad(container.NewBorder(nil, nil, nil, container.NewHBox(serverLamp, enabled), pageTitle), 8)
-	footer := pad(container.NewVBox(changes, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 10)
+	footer := pad(container.NewVBox(changes, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 8)
 	right := container.NewBorder(header, footer, nil, nil, overview.content)
 
 	brand := canvas.NewText("MCP Connect", ink)
@@ -1001,7 +995,7 @@ func panel(o fyne.CanvasObject, padding float32) fyne.CanvasObject {
 
 type shellLayout struct{}
 
-func (*shellLayout) MinSize(objects []fyne.CanvasObject) fyne.Size { return fyne.NewSize(960, 680) }
+func (*shellLayout) MinSize(objects []fyne.CanvasObject) fyne.Size { return fyne.NewSize(960, 800) }
 func (*shellLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 	objects[0].Move(fyne.NewPos(0, 0))
 	objects[0].Resize(fyne.NewSize(220, size.Height))

@@ -1,0 +1,76 @@
+package gui
+
+import (
+	"strings"
+	"testing"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
+	"github.com/SeredaLabs/mcp-connect/internal/core"
+)
+
+func TestManualSetupActionsStayOutsideCodeScroll(t *testing.T) {
+	a := test.NewApp()
+	a.Settings().SetTheme(&connectTheme{})
+	t.Cleanup(a.Quit)
+	w := a.NewWindow("Manual setup test")
+	t.Cleanup(w.Close)
+	w.SetContent(widget.NewLabel("Demo profile"))
+	w.Resize(fyne.NewSize(960, 800))
+	w.Show()
+	options := core.VSCodeManualSettings("/Applications/"+strings.Repeat("Long folder name/", 10)+"MCP Connect.app/Contents/MacOS/mcp-connect", "mcp-0123456789abcdef")
+	showManualSettings(a, w, options)
+	overlays := w.Canvas().Overlays().List()
+	if len(overlays) != 1 {
+		t.Fatal("missing setup dialog")
+	}
+	var copy, close *widget.Button
+	var inspect func(fyne.CanvasObject, bool)
+	inspect = func(o fyne.CanvasObject, inScroll bool) {
+		if button, ok := o.(*widget.Button); ok && (button.Text == "Copy configuration" || button.Text == "Close") {
+			if inScroll {
+				t.Error("setup action hidden inside scroll content")
+			}
+			if button.Text == "Close" {
+				close = button
+			} else {
+				copy = button
+			}
+		}
+		switch v := o.(type) {
+		case *fyne.Container:
+			for _, child := range v.Objects {
+				inspect(child, inScroll)
+			}
+		case *container.Scroll:
+			inspect(v.Content, true)
+		default:
+			if widget, ok := o.(fyne.Widget); ok {
+				for _, child := range test.WidgetRenderer(widget).Objects() {
+					inspect(child, inScroll)
+				}
+			}
+		}
+	}
+	inspect(overlays[0], false)
+	if copy == nil || close == nil {
+		t.Fatal("missing persistent copy or close action")
+	}
+	captureFlow(t, w, "manual-setup-fixed-actions")
+	for _, button := range []*widget.Button{copy, close} {
+		position := a.Driver().AbsolutePositionForObject(button)
+		if position.Y < 0 || position.Y+button.Size().Height > w.Canvas().Size().Height+1 {
+			t.Fatal("setup action outside window", position, button.Size())
+		}
+	}
+	test.Tap(copy)
+	if a.Clipboard().Content() != options[0].CopyText {
+		t.Fatal("copy did not preserve full configuration")
+	}
+	test.Tap(close)
+	if len(w.Canvas().Overlays().List()) != 0 {
+		t.Fatal("close did not dismiss setup dialog")
+	}
+}
