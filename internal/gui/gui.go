@@ -35,7 +35,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	a.SetIcon(brandIcon)
 	a.Settings().SetTheme(&connectTheme{})
 	w := a.NewWindow("MCP Connect")
-	w.Resize(fyne.NewSize(1020, 800))
+	w.Resize(fyne.NewSize(1020, 680))
 	w.SetMaster()
 	var connections []core.Connection
 	var selected string
@@ -850,7 +850,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	feedback := panel(container.NewBorder(nil, nil, feedbackLamp, viewDetails, status), 8)
 	overview = newCompactView(a, w, settingsCard, clientsHeader, clientCards, feedback, func() (*core.Connection, bool) {
 		return savedProfile, savedProfile != nil && savedProfile.Enabled && !busy && !formDirty()
-	}, integrator.Executable, save.OnTapped)
+	}, integrator.Executable)
 	header := pad(container.NewBorder(nil, nil, nil, container.NewHBox(serverLamp, enabled), pageTitle), 8)
 	footer := pad(container.NewVBox(changes, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 10)
 	right := container.NewBorder(header, footer, nil, nil, overview.content)

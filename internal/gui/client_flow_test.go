@@ -53,12 +53,7 @@ func walkFlow(o fyne.CanvasObject, visit func(fyne.CanvasObject)) {
 		walkFlow(v.Content, visit)
 	case *hintCheck:
 		visit(&v.Check)
-	default:
-		if w, ok := o.(fyne.Widget); ok {
-			for _, child := range test.WidgetRenderer(w).Objects() {
-				walkFlow(child, visit)
-			}
-		}
+
 	}
 }
 
@@ -236,28 +231,22 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		t.Fatal("missing compact editor action")
 	}
 	test.Tap(editOverview)
-	overlays := w.Canvas().Overlays().List()
-	if len(overlays) != 1 {
-		t.Fatal("editor should open one dialog")
+	if len(w.Canvas().Overlays().List()) != 0 {
+		t.Fatal("editing should stay in the main window")
 	}
-	overlay := overlays[0]
-	if overlay.MinSize().Height > w.Canvas().Size().Height || overlay.MinSize().Width > w.Canvas().Size().Width {
-		t.Fatal("settings dialog exceeds minimum window size")
-	}
-	captureFlow(t, w, "compact-edit-dialog")
+	assertCompactFits(t, w)
+	captureFlow(t, w, "compact-edit-inline")
 	var back *widget.Button
-	walkFlow(overlay, func(o fyne.CanvasObject) {
-		if button, ok := o.(*widget.Button); ok && button.Text == "Back" {
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if button, ok := o.(*widget.Button); ok && button.Text == "Back to overview" {
 			back = button
 		}
 	})
-	if back == nil {
-		t.Fatalf("settings dialog has no back action: %T", overlay)
+	if back == nil || !back.Visible() {
+		t.Fatal("missing editor navigation")
 	}
 	test.Tap(back)
-	if len(w.Canvas().Overlays().List()) != 0 {
-		t.Fatal("editor did not close")
-	}
+	assertCompactFits(t, w)
 
 	w.Resize(fyne.NewSize(1020, 800))
 	codex.SetChecked(true)

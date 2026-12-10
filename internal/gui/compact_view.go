@@ -22,10 +22,9 @@ type compactView struct {
 	authentication *canvas.Text
 	launch, vscode *indicatorAction
 	profileID      string
-	window         fyne.Window
-	settingsDialog dialog.Dialog
-	apply          func()
-	applyButton    *widget.Button
+	overview       *fyne.Container
+	editorPane     *fyne.Container
+	back           *widget.Button
 	initialized    bool
 }
 
@@ -35,8 +34,8 @@ func wrappedLabel(text string) *widget.Label {
 	return label
 }
 
-func newCompactView(a fyne.App, w fyne.Window, editor, clientsHeader fyne.CanvasObject, automaticCards []fyne.CanvasObject, feedback fyne.CanvasObject, profile func() (*core.Connection, bool), executable string, apply func()) *compactView {
-	v := &compactView{window: w, apply: apply, editor: editor, host: widget.NewLabelWithStyle("New connection", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), authentication: canvas.NewText("Enter the server address and credentials", neutralTone)}
+func newCompactView(a fyne.App, w fyne.Window, editor, clientsHeader fyne.CanvasObject, automaticCards []fyne.CanvasObject, feedback fyne.CanvasObject, profile func() (*core.Connection, bool), executable string) *compactView {
+	v := &compactView{editor: editor, host: widget.NewLabelWithStyle("New connection", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), authentication: canvas.NewText("Enter the server address and credentials", neutralTone)}
 	v.host.Truncation = fyne.TextTruncateEllipsis
 	v.authentication.TextSize = 12
 	v.editor.Hide()
@@ -61,35 +60,25 @@ func newCompactView(a fyne.App, w fyne.Window, editor, clientsHeader fyne.Canvas
 		appCard("Other MCP apps", "Manual", appSetupRow(widget.NewLabel("Local stdio"), v.launch), wrappedLabel("For any app that accepts a command")),
 	)
 	apps := container.NewGridWithColumns(2, cards...)
-	v.content = pad(container.NewVBox(summary, spacer(2), clientsHeader, apps, feedback), 10)
+	v.overview = container.NewVBox(summary, spacer(2), clientsHeader, apps, feedback)
+	v.back = widget.NewButtonWithIcon("Back to overview", theme.NavigateBackIcon(), func() { v.setEditing(false) })
+	v.back.Importance = widget.LowImportance
+	v.editorPane = container.NewVBox(container.NewHBox(v.back), editor)
+	v.editorPane.Hide()
+	v.content = pad(container.NewStack(v.overview, v.editorPane), 10)
 	return v
 }
 func (v *compactView) setEditing(open bool) {
-	if !open {
-		if v.settingsDialog != nil {
-			popup := v.settingsDialog
-			v.settingsDialog = nil
-			popup.Hide()
-		}
+	if open {
+		v.overview.Hide()
+		v.editor.Show()
+		v.editorPane.Show()
+	} else {
+		v.editorPane.Hide()
 		v.editor.Hide()
-		return
+		v.overview.Show()
 	}
-	if v.settingsDialog != nil {
-		return
-	}
-	v.editor.Show()
-	back := widget.NewButton("Back", func() { v.setEditing(false) })
-	v.applyButton = widget.NewButtonWithIcon("Save & Apply", connectIcon, func() {
-		if v.apply != nil {
-			v.apply()
-		}
-	})
-	v.applyButton.Importance = widget.HighImportance
-	popup := dialog.NewCustomWithoutButtons("Connection settings", container.NewVBox(v.editor, container.NewHBox(back, v.applyButton)), v.window)
-	popup.SetOnClosed(func() { v.settingsDialog = nil; v.editor.Hide() })
-	v.settingsDialog = popup
-	popup.Resize(fyne.NewSize(660, 390))
-	popup.Show()
+	v.content.Refresh()
 }
 func (v *compactView) refresh(c *core.Connection, dirty, busy bool) {
 	id := ""
@@ -123,12 +112,10 @@ func (v *compactView) refresh(c *core.Connection, dirty, busy bool) {
 	if busy {
 		v.edit.Disable()
 	}
-	if v.applyButton != nil {
-		if busy {
-			v.applyButton.Disable()
-		} else {
-			v.applyButton.Enable()
-		}
+	if busy {
+		v.back.Disable()
+	} else {
+		v.back.Enable()
 	}
 	if c != nil && c.Enabled && !dirty && !busy {
 		v.launch.Enable()
