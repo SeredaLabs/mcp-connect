@@ -1,0 +1,1 @@
+{"servers":{"mcp-0123456789abcdef":{"type":"stdio","command":"/Apps/MCP Connect/mcp-connect","args":["serve","mcp-0123456789abcdef"]}}}

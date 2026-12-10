@@ -39,7 +39,6 @@ type Connection struct {
 	ClaudeDesktop bool   `json:"claude_desktop,omitempty"`
 	Codex         bool   `json:"codex"`
 	ChatGPT       bool   `json:"chatgpt,omitempty"`
-	Manual        bool   `json:"manual,omitempty"`
 	Enabled       bool   `json:"enabled"`
 }
 type Store struct {

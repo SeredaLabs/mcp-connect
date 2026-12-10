@@ -49,8 +49,16 @@ func walkFlow(o fyne.CanvasObject, visit func(fyne.CanvasObject)) {
 		}
 	case *container.Scroll:
 		walkFlow(v.Content, visit)
+	case *widget.PopUp:
+		walkFlow(v.Content, visit)
 	case *hintCheck:
 		visit(&v.Check)
+	default:
+		if w, ok := o.(fyne.Widget); ok {
+			for _, child := range test.WidgetRenderer(w).Objects() {
+				walkFlow(child, visit)
+			}
+		}
 	}
 }
 
@@ -92,9 +100,13 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	t.Cleanup(func() { w.SetCloseIntercept(nil); w.Close() })
 	w.Resize(fyne.NewSize(1020, 800))
 	w.Show()
-	var codex *widget.Check
-	var save, retry *widget.Button
+	var codex, enabled *widget.Check
+	var save *widget.Button
+	var retry *indicatorAction
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if v, ok := o.(*widget.Check); ok && v.Text == "Enabled" {
+			enabled = v
+		}
 		if v, ok := o.(*widget.Check); ok && v.Text == "Codex" {
 			codex = v
 		}
@@ -102,9 +114,10 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 			save = v
 		}
 	})
-	if codex == nil || save == nil {
+	if codex == nil || enabled == nil || save == nil {
 		t.Fatal("missing primary controls")
 	}
+	enabled.SetChecked(false)
 	codex.SetChecked(false)
 	stored, _ := s.Find(c.ID)
 	if !stored.Codex || !stored.Enabled {
@@ -118,17 +131,20 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	}
 	stored, _ = s.Find(c.ID)
 	if stored.Enabled || stored.Codex {
-		t.Fatal("all-unchecked profile not disabled", stored)
+		t.Fatal("explicitly disabled profile still enabled", stored)
 	}
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if v, ok := o.(*widget.Button); ok && v.Text == "Retry" && v.Visible() {
+		if v, ok := o.(*indicatorAction); ok && v.indicator.label.Text == "Retry" && v.Visible() {
 			retry = v
 		}
 	})
 	if retry == nil {
 		t.Fatal("failed cleanup has no Retry")
 	}
+	w.Resize(fyne.NewSize(960, 680))
+	assertCompactFits(t, w)
 	captureFlow(t, w, "cleanup-retry")
+	w.Resize(fyne.NewSize(1020, 800))
 
 	failRemoval = false
 	test.Tap(retry)
@@ -152,6 +168,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	if desktop == nil {
 		t.Fatal("missing desktop control")
 	}
+	enabled.SetChecked(true)
 	desktop.SetChecked(true)
 	test.Tap(save)
 	select {
@@ -167,65 +184,99 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		t.Fatal("offline client addition failed", err)
 	}
 	captureFlow(t, w, "applied")
-	var manual *widget.Check
+
 	var tabs *container.AppTabs
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if v, ok := o.(*widget.Check); ok && v.Text == "Keep enabled for other MCP apps" {
-			manual = v
-		}
 		if v, ok := o.(*container.AppTabs); ok {
 			tabs = v
 		}
 	})
-	if manual == nil || tabs == nil || len(tabs.Items) != 3 {
-		t.Fatal("missing workspace controls")
+	if tabs != nil {
+		t.Fatal("compact overview must not have tabs")
 	}
 	desktop.SetChecked(false)
-	manual.SetChecked(true)
 	test.Tap(save)
 	select {
 	case <-a.driver.done:
 	case <-time.After(5 * time.Second):
-		t.Fatal("manual-only save did not finish")
+		t.Fatal("universal-only save did not finish")
 	}
 	stored, _ = s.Find(c.ID)
-	if !stored.Enabled || !stored.Manual || stored.ClaudeDesktop || stored.Codex {
-		t.Fatal("manual-only profile not preserved", stored)
+	if !stored.Enabled || stored.ClaudeDesktop || stored.Codex {
+		t.Fatal("profile activation depends on client selection", stored)
 	}
 	if _, exists, err := i.Read("claude-desktop", c.ID); err != nil || exists {
-		t.Fatal("manual mode left an automatic registration", err)
+		t.Fatal("universal mode left automatic registration", err)
 	}
-	var launch *widget.Button
+	var launch, vscode *indicatorAction
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if v, ok := o.(*widget.Button); ok && v.Text == "Connection parameters" {
-			launch = v
+		if v, ok := o.(*indicatorAction); ok {
+			if v.indicator.label.Text == "Connect…" {
+				launch = v
+			}
+			if v.indicator.label.Text == "Get config" {
+				vscode = v
+			}
 		}
 	})
-	if launch == nil || launch.Disabled() {
-		t.Fatal("saved manual profile has no launch parameters")
+	if launch == nil || vscode == nil || launch.Disabled() || vscode.Disabled() {
+		t.Fatal("saved universal profile missing setup actions")
 	}
-	captureFlow(t, w, "workspace-connections")
+	captureFlow(t, w, "compact-overview")
 	w.Resize(fyne.NewSize(960, 680))
-	captureFlow(t, w, "workspace-compact")
+	captureFlow(t, w, "compact-minimum")
+	assertCompactFits(t, w)
+	var editOverview *widget.Button
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if scroll, ok := o.(*container.Scroll); ok && scroll.Visible() && scroll.Content.Size().Width > scroll.Size().Width+1 {
-			t.Errorf("workspace content overflows: viewport %.1f, content %.1f", scroll.Size().Width, scroll.Content.Size().Width)
+		if button, ok := o.(*widget.Button); ok && button.Text == "Edit" {
+			editOverview = button
 		}
 	})
-	w.Resize(fyne.NewSize(1020, 800))
-	tabs.SelectIndex(1)
-	captureFlow(t, w, "workspace-capabilities")
-	tabs.SelectIndex(2)
-	captureFlow(t, w, "workspace-diagnostics")
-	tabs.SelectIndex(0)
-	codex.SetChecked(true)
-	if !launch.Disabled() {
-		t.Fatal("unsaved changes still allow export")
+	if editOverview == nil {
+		t.Fatal("missing compact editor action")
 	}
+	test.Tap(editOverview)
+	overlays := w.Canvas().Overlays().List()
+	if len(overlays) != 1 {
+		t.Fatal("editor should open one dialog")
+	}
+	overlay := overlays[0]
+	if overlay.MinSize().Height > w.Canvas().Size().Height || overlay.MinSize().Width > w.Canvas().Size().Width {
+		t.Fatal("settings dialog exceeds minimum window size")
+	}
+	captureFlow(t, w, "compact-edit-dialog")
+	var back *widget.Button
+	walkFlow(overlay, func(o fyne.CanvasObject) {
+		if button, ok := o.(*widget.Button); ok && button.Text == "Back" {
+			back = button
+		}
+	})
+	if back == nil {
+		t.Fatalf("settings dialog has no back action: %T", overlay)
+	}
+	test.Tap(back)
+	if len(w.Canvas().Overlays().List()) != 0 {
+		t.Fatal("editor did not close")
+	}
+
+	w.Resize(fyne.NewSize(1020, 800))
+	codex.SetChecked(true)
+	if !launch.Disabled() || !vscode.Disabled() {
+		t.Fatal("unsaved changes allow export")
+	}
+	w.Resize(fyne.NewSize(960, 680))
+	w.Content().Refresh()
+	assertCompactFits(t, w)
+	w.Resize(fyne.NewSize(1020, 800))
 	codex.SetChecked(false)
-	if launch.Disabled() {
+	if launch.Disabled() || vscode.Disabled() {
 		t.Fatal("reverted choices did not restore export")
 	}
+	enabled.SetChecked(false)
+	if !launch.Disabled() {
+		t.Fatal("pending profile disable allows export")
+	}
+	enabled.SetChecked(true)
 
 	// Explain the actual unsaved combination, without installing either mode.
 	codex.SetChecked(true)
@@ -299,5 +350,37 @@ func captureFlow(t *testing.T, w fyne.Window, name string) {
 	f.Close()
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The main Border must meet its minimum size: otherwise Fyne can hide content
+// even without a scroll bar. Check real layout geometry, not only screenshots.
+func assertCompactFits(t *testing.T, w fyne.Window) {
+	t.Helper()
+	w.Content().Refresh()
+	found := false
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if box, ok := o.(*fyne.Container); ok {
+			if _, ok := box.Layout.(*shellLayout); ok {
+				found = true
+				right := box.Objects[1]
+				if right.MinSize().Height > right.Size().Height+1 || right.MinSize().Width > right.Size().Width+1 {
+					if child, ok := right.(*fyne.Container); ok {
+						for _, part := range child.Objects {
+							t.Logf("main child %T min %v size %v", part, part.MinSize(), part.Size())
+						}
+					}
+					t.Errorf("overview minimum %v exceeds allocated %v", right.MinSize(), right.Size())
+				}
+				walkFlow(right, func(child fyne.CanvasObject) {
+					if scroll, ok := child.(*container.Scroll); ok && scroll.Visible() {
+						t.Error("main overview unexpectedly contains a scroll area")
+					}
+				})
+			}
+		}
+	})
+	if !found {
+		t.Fatal("missing application shell")
 	}
 }

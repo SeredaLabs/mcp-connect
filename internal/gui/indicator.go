@@ -23,11 +23,15 @@ type indicator struct {
 	label      *widget.Label
 	dot        *canvas.Circle
 	background *canvas.Rectangle
-	accessory  fyne.CanvasObject
+	accessory  *fyne.Container
+	leading    fyne.CanvasObject
 }
 
 func newIndicator(text string, tone color.NRGBA) *indicator {
-	i := &indicator{label: widget.NewLabel(text), dot: canvas.NewCircle(tone), background: canvas.NewRectangle(color.White)}
+	return newIndicatorWithLeading(text, tone, nil)
+}
+func newIndicatorWithLeading(text string, tone color.NRGBA, leading fyne.CanvasObject) *indicator {
+	i := &indicator{label: widget.NewLabel(text), dot: canvas.NewCircle(tone), background: canvas.NewRectangle(color.White), leading: leading, accessory: container.NewHBox()}
 	i.label.Wrapping = fyne.TextWrapOff
 	i.background.CornerRadius = 8
 	i.ExtendBaseWidget(i)
@@ -45,13 +49,16 @@ func (i *indicator) Set(text string, tone color.NRGBA) {
 }
 func (i *indicator) CreateRenderer() fyne.WidgetRenderer {
 	dot := container.NewCenter(container.NewGridWrap(fyne.NewSize(9, 9), i.dot))
+	if i.leading != nil {
+		dot = container.NewCenter(i.leading)
+	}
 	content := container.NewBorder(nil, nil, dot, i.accessory, i.label)
 	return widget.NewSimpleRenderer(container.NewStack(i.background, pad(content, 5)))
 }
 
-// Only client indicators are actions; server and feedback lights stay passive.
+// Client status and manual setup use one action style. Server and feedback lights stay passive.
 type indicatorAction struct {
-	widget.BaseWidget
+	widget.DisableableWidget
 	indicator *indicator
 	onTapped  func()
 	outline   *canvas.Rectangle
@@ -66,13 +73,18 @@ func newIndicatorAction(i *indicator, action func()) *indicatorAction {
 	control.ExtendBaseWidget(control)
 	arrow := canvas.NewText("›", neutralTone)
 	arrow.TextSize = 16
-	i.accessory = container.NewCenter(arrow)
+	i.accessory.Objects = []fyne.CanvasObject{container.NewCenter(arrow)}
+	i.accessory.Refresh()
 	return control
 }
 func (i *indicatorAction) CreateRenderer() fyne.WidgetRenderer {
 	return widget.NewSimpleRenderer(container.NewStack(i.indicator, i.outline))
 }
-func (i *indicatorAction) Tapped(*fyne.PointEvent)        { i.onTapped() }
+func (i *indicatorAction) Tapped(*fyne.PointEvent) {
+	if !i.Disabled() {
+		i.onTapped()
+	}
+}
 func (i *indicatorAction) Cursor() desktop.Cursor         { return desktop.PointerCursor }
 func (i *indicatorAction) MouseIn(*desktop.MouseEvent)    { i.hovered = true; i.refreshOutline() }
 func (i *indicatorAction) MouseMoved(*desktop.MouseEvent) {}
@@ -81,16 +93,16 @@ func (i *indicatorAction) FocusGained()                   { i.focused = true; i.
 func (i *indicatorAction) FocusLost()                     { i.focused = false; i.refreshOutline() }
 func (i *indicatorAction) TypedRune(rune)                 {}
 func (i *indicatorAction) TypedKey(event *fyne.KeyEvent) {
-	if event.Name == fyne.KeyReturn || event.Name == fyne.KeySpace {
+	if !i.Disabled() && (event.Name == fyne.KeyReturn || event.Name == fyne.KeySpace) {
 		i.onTapped()
 	}
 }
 func (i *indicatorAction) refreshOutline() {
 	i.outline.StrokeColor = color.Transparent
-	if i.hovered {
+	if i.hovered && !i.Disabled() {
 		i.outline.StrokeColor = color.NRGBA{R: 54, G: 96, B: 228, A: 64}
 	}
-	if i.focused {
+	if i.focused && !i.Disabled() {
 		i.outline.StrokeColor = blueTone
 	}
 	i.outline.Refresh()
