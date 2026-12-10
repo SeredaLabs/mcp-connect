@@ -59,8 +59,6 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	checks := map[string]checkResult{}
 	serverLamp := newIndicator("Server not checked", neutralTone)
 	feedbackLamp := newIndicator("Ready", neutralTone)
-	feedbackLamp.plain = true
-	feedbackLamp.label.Hide()
 	name := widget.NewEntry()
 	name.SetPlaceHolder("My workspace")
 	endpoint := widget.NewEntry()
@@ -99,6 +97,8 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	status := widget.NewLabel("Add a connection, then test and connect.")
 	status.Truncation = fyne.TextTruncateEllipsis
 	details := ""
+	detailSummary := widget.NewLabel("")
+	detailSummary.Truncation = fyne.TextTruncateEllipsis
 	var fullDetails string
 	var verified *core.ProbeResult
 	var checkedAt time.Time
@@ -143,6 +143,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		return false
 	}
 	refreshOverview = func() {
+		detailSummary.SetText(details)
 		if overview != nil {
 			overview.refresh(savedProfile, formDirty(), busy)
 		}
@@ -841,12 +842,13 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	})
 	viewDetails.Importance = widget.LowImportance
 	status.TextStyle.Bold = true
-	feedback := panel(container.NewBorder(nil, nil, feedbackLamp, viewDetails, status), 8)
-	overview = newCompactView(a, w, settingsCard, clientsHeader, clientCards, feedback, func() (*core.Connection, bool) {
+	footerTheme := &headerActionTheme{Theme: a.Settings().Theme()}
+	feedback := panel(container.NewThemeOverride(container.NewVBox(container.NewBorder(nil, nil, feedbackLamp, viewDetails, status), detailSummary), footerTheme), 8)
+	overview = newCompactView(a, w, settingsCard, clientsHeader, clientCards, nil, func() (*core.Connection, bool) {
 		return savedProfile, savedProfile != nil && savedProfile.Enabled && !busy && !formDirty()
 	}, integrator.Executable)
 	header := pad(container.NewBorder(nil, nil, nil, container.NewHBox(serverLamp, enabled), pageTitle), 8)
-	footer := pad(container.NewVBox(changes, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 8)
+	footer := pad(container.NewVBox(container.NewThemeOverride(changes, footerTheme), feedback, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 8)
 	right := container.NewBorder(header, footer, nil, nil, overview.content)
 
 	brand := canvas.NewText("MCP Connect", ink)

@@ -44,7 +44,11 @@ func newCompactView(a fyne.App, w fyne.Window, editor, clientsHeader fyne.Canvas
 		appCard("Other MCP apps", "Manual", appSetupRow(widget.NewLabel("Local stdio"), v.launch), wrappedLabel("For any app that accepts a command")),
 	)
 	apps := container.NewGridWithColumns(2, cards...)
-	v.content = pad(container.NewVBox(editor, spacer(2), clientsHeader, apps, feedback), 8)
+	sections := []fyne.CanvasObject{editor, spacer(2), clientsHeader, apps}
+	if feedback != nil {
+		sections = append(sections, feedback)
+	}
+	v.content = pad(container.NewVBox(sections...), 8)
 	return v
 }
 func (v *compactView) refresh(c *core.Connection, dirty, busy bool) {
