@@ -799,11 +799,12 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	}
 	refreshAuthFields()
 	fields := container.NewVBox(
-		container.NewGridWithColumns(2, field("Connection name", name), field("Server HTTPS URL", endpoint)), container.NewBorder(nil, nil, nil, edit, authMethod), credentialFields)
+		container.NewGridWithColumns(2, field("Connection name", name), field("Server HTTPS URL", endpoint)), authMethod, credentialFields)
 	title := canvas.NewText("Connection settings", ink)
 	title.TextSize = 16
 	title.TextStyle.Bold = true
-	settingsCard := panel(container.NewVBox(title, fields), 8)
+	headerAction := container.NewThemeOverride(edit, &headerActionTheme{Theme: a.Settings().Theme()})
+	settingsCard := panel(container.NewVBox(container.NewBorder(nil, nil, title, headerAction), fields), 8)
 	clientCards := []fyne.CanvasObject{appCard("OpenAI", "Automatic", clientRow(chatgpt, "chatgpt"), clientRow(codex, "codex")), appCard("Anthropic", "Automatic", clientRow(desktop, "claude-desktop"), clientRow(claude, "claude"))}
 	clientsTitle := canvas.NewText("Connect your apps", ink)
 	clientsTitle.TextSize = 16
@@ -1001,4 +1002,15 @@ func (*shellLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 	objects[0].Resize(fyne.NewSize(220, size.Height))
 	objects[1].Move(fyne.NewPos(220, 0))
 	objects[1].Resize(fyne.NewSize(size.Width-220, size.Height))
+}
+
+// A compact action beside a section heading uses the same text and icon size,
+// with less surrounding padding than the main footer buttons.
+type headerActionTheme struct{ fyne.Theme }
+
+func (t *headerActionTheme) Size(name fyne.ThemeSizeName) float32 {
+	if name == theme.SizeNameInnerPadding {
+		return 4
+	}
+	return t.Theme.Size(name)
 }
