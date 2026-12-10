@@ -35,7 +35,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	a.SetIcon(brandIcon)
 	a.Settings().SetTheme(&connectTheme{})
 	w := a.NewWindow("MCP Connect")
-	w.Resize(fyne.NewSize(1020, 720))
+	w.Resize(fyne.NewSize(1020, 740))
 	w.SetMaster()
 	var connections []core.Connection
 	var selected string
@@ -143,7 +143,11 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		return false
 	}
 	refreshOverview = func() {
-		detailSummary.SetText(details)
+		summary := details
+		if formDirty() || (savedProfile != nil && !savedProfile.Enabled) || summary == "" {
+			summary = changes.Text
+		}
+		detailSummary.SetText(summary)
 		if overview != nil {
 			overview.refresh(savedProfile, formDirty(), busy)
 		}
@@ -172,7 +176,6 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 				}
 			}
 		}
-		refreshOverview()
 		if formDirty() {
 			changes.SetText("Unsaved changes · choose Save & Apply.")
 		} else if savedProfile != nil && !savedProfile.Enabled {
@@ -180,6 +183,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		} else {
 			changes.SetText("Automatic app setup is optional. Badges open settings.")
 		}
+		refreshOverview()
 	}
 
 	refreshServerLamp := func() {
@@ -843,15 +847,14 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	viewDetails.Importance = widget.LowImportance
 	status.TextStyle.Bold = true
 	footerTheme := &headerActionTheme{Theme: a.Settings().Theme()}
-	feedback := panel(container.NewThemeOverride(container.NewVBox(container.NewBorder(nil, nil, feedbackLamp, viewDetails, status), detailSummary), footerTheme), 8)
+	statusCopy := container.NewThemeOverride(container.NewVBox(status, detailSummary), &statusTextTheme{Theme: a.Settings().Theme()})
+	feedback := panel(container.NewBorder(nil, nil, container.NewThemeOverride(feedbackLamp, footerTheme), container.NewThemeOverride(viewDetails, footerTheme), statusCopy), 6)
 	overview = newCompactView(a, w, settingsCard, clientsHeader, clientCards, nil, func() (*core.Connection, bool) {
 		return savedProfile, savedProfile != nil && savedProfile.Enabled && !busy && !formDirty()
 	}, integrator.Executable)
 	header := pad(container.NewBorder(nil, nil, nil, container.NewHBox(serverLamp, enabled), pageTitle), 8)
-	footer := pad(container.NewVBox(container.NewThemeOverride(changes, footerTheme), feedback, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 8)
-	// Compact control padding leaves room for macOS menu bar, title bar and
-	// Dock on laptop displays without reducing text size or hiding actions.
-	right := container.NewThemeOverride(container.NewBorder(header, footer, nil, nil, overview.content), &headerActionTheme{Theme: a.Settings().Theme()})
+	footer := pad(container.NewVBox(feedback, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 8)
+	right := container.NewBorder(header, footer, nil, nil, overview.content)
 
 	brand := canvas.NewText("MCP Connect", ink)
 	brand.TextSize = 18
@@ -1005,7 +1008,7 @@ func panel(o fyne.CanvasObject, padding float32) fyne.CanvasObject {
 
 type shellLayout struct{}
 
-func (*shellLayout) MinSize(objects []fyne.CanvasObject) fyne.Size { return fyne.NewSize(960, 720) }
+func (*shellLayout) MinSize(objects []fyne.CanvasObject) fyne.Size { return fyne.NewSize(960, 740) }
 func (*shellLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 	objects[0].Move(fyne.NewPos(0, 0))
 	objects[0].Resize(fyne.NewSize(220, size.Height))
@@ -1020,6 +1023,16 @@ type headerActionTheme struct{ fyne.Theme }
 func (t *headerActionTheme) Size(name fyne.ThemeSizeName) float32 {
 	if name == theme.SizeNameInnerPadding {
 		return 4
+	}
+	return t.Theme.Size(name)
+}
+
+// The status card supplies its own insets around these two text lines.
+type statusTextTheme struct{ fyne.Theme }
+
+func (t *statusTextTheme) Size(name fyne.ThemeSizeName) float32 {
+	if name == theme.SizeNameInnerPadding {
+		return 0
 	}
 	return t.Theme.Size(name)
 }

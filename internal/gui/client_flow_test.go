@@ -138,7 +138,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	if retry == nil {
 		t.Fatal("failed cleanup has no Retry")
 	}
-	w.Resize(fyne.NewSize(960, 720))
+	w.Resize(fyne.NewSize(960, 740))
 	assertCompactFits(t, w)
 	captureFlow(t, w, "cleanup-retry")
 	w.Resize(fyne.NewSize(1020, 800))
@@ -220,7 +220,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		t.Fatal("saved universal profile missing setup actions")
 	}
 	captureFlow(t, w, "compact-overview")
-	w.Resize(fyne.NewSize(960, 720))
+	w.Resize(fyne.NewSize(960, 740))
 	captureFlow(t, w, "compact-minimum")
 	assertCompactFits(t, w)
 	var authControls int
@@ -239,7 +239,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	if !launch.Disabled() || !vscode.Disabled() {
 		t.Fatal("unsaved changes allow export")
 	}
-	w.Resize(fyne.NewSize(960, 720))
+	w.Resize(fyne.NewSize(960, 740))
 	w.Content().Refresh()
 	assertCompactFits(t, w)
 	w.Resize(fyne.NewSize(1020, 800))
