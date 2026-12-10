@@ -4,9 +4,9 @@
 
 [← Overview](../README.md) · [Security](../SECURITY.md)
 
-## Updating to 0.4.14
+## Updating to 0.4.15
 
-[0.4.14 Preview](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.14) preserves existing profiles, credentials and registration IDs. The adapter refactor needs no manual data migration or recreation of connections. Versions 0.4.11 and newer can detect published Preview releases through the built-in updater. If the executable stays at the same installed path, no registration repair is needed; after a path change, use **Save & Apply**.
+[0.4.15 Preview](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.15) preserves existing profiles, credentials and registration IDs. No manual profile migration or recreation of connections is needed. The ChatGPT plugin now uses the connection name; technical IDs stay unchanged. Use Save & Apply after upgrading to refresh existing plugin names. Older MCP Connect versions may report these renamed plugins as not registered. Profiles without selected automatic clients can stay enabled for manual setup. Versions 0.4.11 and newer can detect published Preview releases through the built-in updater. If the executable stays at the same installed path, no path repair is needed; after a path change, use **Save & Apply**.
 
 ## 🖥️ In the app
 

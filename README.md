@@ -5,7 +5,7 @@
 </h1>
 
 [![Build](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml)
-[![Preview](https://img.shields.io/badge/release-0.4.14%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
+[![Preview](https://img.shields.io/badge/release-0.4.15%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-blue)](#platforms)
 [![License](https://img.shields.io/badge/license-MIT-purple)](LICENSE)
 
@@ -19,7 +19,7 @@ MCP Connect is a compact desktop utility for connecting AI clients to HTTPS MCP 
 
 ## 🆕 Current release
 
-[**0.4.14 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.14) hardens adapter isolation with ID-based registration, an independent shared OpenAI backend, clearer setup errors and contract tests in CI. Profile formats, registration IDs, Save & Apply and per-client Retry remain compatible. Existing connections do not need to be recreated. See [updates](docs/UPDATES.md) for installation and [integration architecture](docs/INTEGRATIONS.md) for the developer contract.
+[**0.4.15 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.15) introduces a compact single-screen interface, separate VS Code and universal MCP setup, readable JSON previews and connection names in ChatGPT plugins. Profile activation is independent of automatic client choices. Existing profiles, credentials and technical IDs are preserved. See [updates](docs/UPDATES.md) for upgrading and [integration architecture](docs/INTEGRATIONS.md) for the developer contract.
 
 <a id="see-it-in-action"></a>
 
@@ -47,7 +47,7 @@ The demo was recorded with version 0.4.4. The current interface has an updated i
 
 ## 🔌 Get connected
 
-> **Compact overview preview (`codex/workspace-interface`, unreleased):** one screen without vertical scrolling at 960×740, with authorization always visible above the app cards, separate **VS Code** and **Other MCP apps** cards, and fixed bottom actions. There are no separate editing screens or authorization dialogs. The default window is 1020×740, sized to fit the form and all app cards. **Enabled** controls the profile independently of automatic client choices; no selected apps is a valid active profile. **Connect…** copies the executable and `serve <profile-ID>` arguments without credentials. **Get config** offers native Copilot and deprecated Local compatibility formats for VS Code. Save changes before exporting. **Test Server** and **Details** retain their existing check/diagnostic behavior. The steps below also describe the published 0.4.14 UI.
+> **Compact overview:** one screen without vertical scrolling at 960×740, with authorization always visible above the app cards, separate **VS Code** and **Other MCP apps** cards, and fixed bottom actions. There are no separate editing screens or authorization dialogs. The default window is 1020×740, sized to fit the form and all app cards. **Enabled** controls the profile independently of automatic client choices; no selected apps is a valid active profile. **Connect…** copies the executable and `serve <profile-ID>` arguments without credentials. **Get config** offers native Copilot and deprecated Local compatibility formats for VS Code. Save changes before exporting. **Test Server** and **Details** retain their existing check/diagnostic behavior.
 
 1. Open [Download MCP Connect](https://seredalabs.github.io/mcp-connect/). It detects your OS and selects the installer when processor information is available; otherwise choose your processor. Portable archives and all packages remain available.
 2. Install it and open **MCP Connect** from Applications or your application menu. For a portable archive, extract it to a permanent location first.
