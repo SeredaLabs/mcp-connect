@@ -69,7 +69,7 @@ The demo was recorded with version 0.4.4. The current interface has an updated i
 | Anthropic | Claude Desktop | Local desktop MCP configuration |
 | Anthropic | Claude Code | Local MCP registration through its installed CLI |
 
-Each client has its own OS support and availability. The ChatGPT integration needs a compatible bundled or installed Codex CLI. AI clients are installed separately; an npm-installed client CLI may need Node even though MCP Connect itself does not. A local plugin does not automatically appear in ordinary browser or mobile chats.
+Each client has its own OS support and availability. The ChatGPT integration needs a compatible bundled or installed Codex CLI. AI clients are installed separately; an npm-installed client CLI may need Node even though MCP Connect itself does not. A local plugin does not automatically appear in ordinary browser or mobile chats. The ChatGPT plugin uses the connection name for display; its MCP server key uses a compatible lowercase form (spaces become hyphens, Ukrainian is transliterated). The internal profile ID and saved credentials stay unchanged when renamed. Apply the connection again to update an existing installation.
 
 <a id="platforms"></a>
 

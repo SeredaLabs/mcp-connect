@@ -25,28 +25,34 @@ func (i *ChatGPTAdapter) pluginRoot(id string) string {
 }
 func pluginMarket(id string) string   { return "mcp-connect-" + id }
 func pluginSelector(id string) string { return id + "@" + pluginMarket(id) }
-func readPluginMCP(path, id string) (Registration, bool, error) {
+
+// The visible server key is independent of the immutable profile ID in Args.
+// Older installations used the ID itself as the key; accept both by verifying
+// the single entry's launch arguments rather than trusting its visible name.
+func readPluginMCP(path, id string) (string, Registration, bool, error) {
 	b, e := os.ReadFile(path)
 	if os.IsNotExist(e) {
-		return Registration{}, false, nil
+		return "", Registration{}, false, nil
 	}
 	if e != nil {
-		return Registration{}, false, errors.New("Cannot read local plugin")
+		return "", Registration{}, false, errors.New("Cannot read local plugin")
 	}
 	var doc struct {
 		Servers map[string]pluginRegistration `json:"mcpServers"`
 	}
 	if json.Unmarshal(b, &doc) != nil {
-		return Registration{}, false, errors.New("Local plugin configuration is invalid")
+		return "", Registration{}, false, errors.New("Local plugin configuration is invalid")
 	}
 	if len(doc.Servers) != 1 {
-		return Registration{}, false, errors.New("Local plugin has unexpected MCP entries")
+		return "", Registration{}, false, errors.New("Local plugin has unexpected MCP entries")
 	}
-	r, ok := doc.Servers[id]
-	if ok && !owned(Registration(r), id) {
-		return Registration(r), ok, errors.New("Name conflict — external plugin server")
+	for name, r := range doc.Servers {
+		if !owned(Registration(r), id) {
+			return name, Registration(r), true, errors.New("Name conflict — external plugin server")
+		}
+		return name, Registration(r), true, nil
 	}
-	return Registration(r), ok, nil
+	return "", Registration{}, false, nil
 }
 func (i *ChatGPTAdapter) pluginOwner(id string) (pluginReceipt, bool, error) {
 	path := filepath.Join(i.pluginRoot(id), "owner.json")
@@ -90,7 +96,8 @@ func (i *ChatGPTAdapter) Read(id string) (Registration, bool, error) {
 	if receipt.InstalledPath == "" {
 		return Registration{}, false, nil
 	}
-	return readPluginMCP(filepath.Join(receipt.InstalledPath, ".mcp.json"), id)
+	_, r, ok, err := readPluginMCP(filepath.Join(receipt.InstalledPath, ".mcp.json"), id)
+	return r, ok, err
 }
 func (i *ChatGPTAdapter) SetupURL(id string) (*url.URL, error) {
 	if !idPattern.MatchString(id) {
@@ -132,7 +139,7 @@ func (adapter *ChatGPTAdapter) Set(ctx context.Context, request RegistrationRequ
 		return errors.New("Refusing to remove an unowned OpenAI plugin")
 	}
 	if exists {
-		if _, ok, err := readPluginMCP(filepath.Join(i.pluginRoot(id), "plugins", id, ".mcp.json"), id); err != nil || (!ok && receipt.InstalledPath != "") {
+		if _, _, ok, err := readPluginMCP(filepath.Join(i.pluginRoot(id), "plugins", id, ".mcp.json"), id); err != nil || (!ok && receipt.InstalledPath != "") {
 			return errors.New("Owned plugin source was changed; nothing overwritten")
 		}
 	}
@@ -191,15 +198,15 @@ func (adapter *ChatGPTAdapter) Set(ctx context.Context, request RegistrationRequ
 	if e = write("owner.json", receipt); e != nil {
 		return e
 	}
-	displayName := "MCP Connect"
-	if request.Name != "" {
-		displayName = "MCP · " + request.Name
+	displayName := strings.TrimSpace(request.Name)
+	if displayName == "" {
+		displayName = "MCP Connect"
 	}
 	manifest := map[string]any{"name": id, "version": Version, "description": "Secure local MCP access through MCP Connect", "author": map[string]string{"name": "SeredaLabs", "url": "https://github.com/SeredaLabs"}, "mcpServers": "./.mcp.json", "requires_local_executor": true, "interface": map[string]string{"displayName": displayName, "shortDescription": "Use your saved MCP connection on this computer", "developerName": "SeredaLabs", "category": "Productivity"}}
 	if e = write(filepath.Join("plugins", id, ".codex-plugin", "plugin.json"), manifest); e != nil {
 		return e
 	}
-	if e = write(filepath.Join("plugins", id, ".mcp.json"), map[string]any{"mcpServers": map[string]pluginRegistration{id: {Command: request.Executable, Args: []string{"serve", id}}}}); e != nil {
+	if e = write(filepath.Join("plugins", id, ".mcp.json"), map[string]any{"mcpServers": map[string]pluginRegistration{chatGPTServerName(request.Name): {Command: request.Executable, Args: []string{"serve", id}}}}); e != nil {
 		return e
 	}
 	marketplace := map[string]any{"name": pluginMarket(id), "interface": map[string]string{"displayName": "MCP Connect"}, "plugins": []any{map[string]any{"name": id, "source": map[string]string{"source": "local", "path": "./plugins/" + id}, "policy": map[string]string{"installation": "AVAILABLE", "authentication": "ON_INSTALL"}, "category": "Productivity"}}}
@@ -225,7 +232,8 @@ func (adapter *ChatGPTAdapter) Set(ctx context.Context, request RegistrationRequ
 		return e
 	}
 	r, ok, e := i.Read(id)
-	if e != nil || !ok || !samePath(r.Command, request.Executable) || (r.Enabled != nil && !*r.Enabled) {
+	name, _, _, nameErr := readPluginMCP(filepath.Join(receipt.InstalledPath, ".mcp.json"), id)
+	if e != nil || !ok || nameErr != nil || name != chatGPTServerName(request.Name) || !samePath(r.Command, request.Executable) || (r.Enabled != nil && !*r.Enabled) {
 		return errors.New("Local ChatGPT plugin verification failed")
 	}
 	return nil
@@ -295,4 +303,40 @@ func (i *ChatGPTAdapter) checkManagedPath(id string) error {
 		}
 	}
 	return nil
+}
+
+// OpenAI server keys cannot contain spaces or Unicode. Keep this presentation
+// conversion inside the adapter; profile identity, vault keys and CLI Args never
+// depend on it. Plugin namespaces already isolate equal names across profiles.
+func chatGPTServerName(name string) string {
+	name = strings.ToLower(strings.TrimSpace(name))
+	// Preserve readable Ukrainian profile names in the ASCII-only client key.
+	name = strings.NewReplacer(
+		"а", "a", "б", "b", "в", "v", "г", "h", "ґ", "g", "д", "d",
+		"е", "e", "є", "ye", "ж", "zh", "з", "z", "и", "y", "і", "i",
+		"ї", "yi", "й", "y", "к", "k", "л", "l", "м", "m", "н", "n",
+		"о", "o", "п", "p", "р", "r", "с", "s", "т", "t", "у", "u",
+		"ф", "f", "х", "kh", "ц", "ts", "ч", "ch", "ш", "sh", "щ", "shch",
+		"ь", "", "ю", "yu", "я", "ya",
+	).Replace(name)
+	var key strings.Builder
+	separator := false
+	for _, r := range name {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '_' {
+			if separator && key.Len() > 0 {
+				key.WriteByte('-')
+			}
+			key.WriteRune(r)
+			separator = false
+		} else {
+			separator = true
+		}
+		if key.Len() >= 64 {
+			break
+		}
+	}
+	if key.Len() == 0 {
+		return "connection"
+	}
+	return strings.TrimRight(key.String()[:min(key.Len(), 64)], "-")
 }

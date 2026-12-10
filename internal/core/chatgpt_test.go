@@ -129,6 +129,19 @@ func TestChatGPTInstalledCLIIsolated(t *testing.T) {
 	if !bytes.Contains(manifest, []byte(c.Name)) {
 		t.Fatal("missing friendly profile name")
 	}
+	// Reinstallation must refresh the visible server key, preserving profile ID.
+	c.Name = "Склад Київ PROD"
+	if err := i.Sync(ctx, c); err != nil {
+		t.Fatal("rename installed server", err)
+	}
+	receipt, _, err := fixtureChatGPT(i).pluginOwner(c.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, renamed, present, err := readPluginMCP(filepath.Join(receipt.InstalledPath, ".mcp.json"), c.ID)
+	if err != nil || !present || key != "sklad-kyyiv-prod" || !owned(renamed, c.ID) {
+		t.Fatal("installed server name or identity", key, renamed, err)
+	}
 	i.Executable = filepath.Join(home, "Moved App", "connect")
 	if err := i.Sync(ctx, c); err != nil {
 		t.Fatal("moved executable repair", err)

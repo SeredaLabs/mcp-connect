@@ -133,7 +133,68 @@ func TestChatGPTManifestFixture(t *testing.T) {
 		t.Fatal("changed manifest contract", doc)
 	}
 	iface, ok := doc["interface"].(map[string]any)
-	if !ok || iface["displayName"] != "MCP · Fixture" {
+	if !ok || iface["displayName"] != "Fixture" {
 		t.Fatal("friendly name lost", iface)
+	}
+}
+
+func TestChatGPTFriendlyServerNameLifecycle(t *testing.T) {
+	f := chatGPTContractFixture(t)
+	a := f.adapter.(*ChatGPTAdapter)
+	ctx := context.Background()
+	// An existing ID-keyed installation upgrades without changing identity.
+	f.seed(Registration{Command: f.request.Executable, Args: []string{"serve", f.request.ID}})
+	for _, name := range []string{"SmartLogistic DEV", "Склад Київ", "SmartLogistic PROD"} {
+		f.request.Name = name
+		if err := a.Set(ctx, f.request); err != nil {
+			t.Fatal("upgrade/rename", err)
+		}
+		receipt, _, err := a.pluginOwner(f.request.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range []string{
+			filepath.Join(a.pluginRoot(f.request.ID), "plugins", f.request.ID, ".mcp.json"),
+			filepath.Join(receipt.InstalledPath, ".mcp.json"),
+		} {
+			key, r, ok, err := readPluginMCP(path, f.request.ID)
+			if err != nil || !ok || key != chatGPTServerName(name) || key == f.request.ID || !owned(r, f.request.ID) {
+				t.Fatalf("friendly key or stable identity lost: %q %+v %v", key, r, err)
+			}
+		}
+	}
+	f.request.Enabled = false
+	if err := a.Set(ctx, f.request); err != nil {
+		t.Fatal("remove renamed server", err)
+	}
+	if _, ok, err := a.Read(f.request.ID); err != nil || ok {
+		t.Fatal("still registered", err)
+	}
+}
+
+func TestChatGPTRejectsStaleNameInInstalledCache(t *testing.T) {
+	f := chatGPTContractFixture(t)
+	if err := f.adapter.Set(context.Background(), f.request); err != nil {
+		t.Fatal(err)
+	}
+	f.request.Name = "Renamed connection"
+	f.skipWrites()
+	if err := f.adapter.Set(context.Background(), f.request); err == nil {
+		t.Fatal("stale installed name reported as success")
+	}
+}
+
+func TestChatGPTServerNameCompatibility(t *testing.T) {
+	for _, tc := range []struct{ name, want string }{
+		{"SmartLogistic DEV", "smartlogistic-dev"},
+		{"  QA / Warehouse (EU)  ", "qa-warehouse-eu"},
+		{"Склад Київ", "sklad-kyyiv"},
+		{"prod_2", "prod_2"},
+		{"", "connection"},
+		{"🔗", "connection"},
+	} {
+		if got := chatGPTServerName(tc.name); got != tc.want {
+			t.Errorf("%q: got %q want %q", tc.name, got, tc.want)
+		}
 	}
 }
