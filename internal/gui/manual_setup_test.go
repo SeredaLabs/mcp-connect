@@ -19,7 +19,7 @@ func TestManualSetupActionsStayOutsideCodeScroll(t *testing.T) {
 	w := a.NewWindow("Manual setup test")
 	t.Cleanup(w.Close)
 	w.SetContent(widget.NewLabel("Demo profile"))
-	w.Resize(fyne.NewSize(960, 800))
+	w.Resize(fyne.NewSize(960, 740))
 	w.Show()
 	options := core.VSCodeManualSettings("/Applications/"+strings.Repeat("Long folder name/", 10)+"MCP Connect.app/Contents/MacOS/mcp-connect", "mcp-0123456789abcdef")
 	showManualSettings(a, w, options)

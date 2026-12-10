@@ -297,6 +297,21 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	if !hovered.Checked {
 		t.Fatal("hover changed client selection")
 	}
+	// All authentication forms must fit the supported laptop window size.
+	var auth *authSelector
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if v, ok := o.(*authSelector); ok {
+			auth = v
+		}
+	})
+	if auth == nil {
+		t.Fatal("missing authorization selector")
+	}
+	w.Resize(fyne.NewSize(960, 740))
+	for _, method := range []string{"Bearer token", "API key", "Login & password"} {
+		auth.SetSelected(method)
+		assertCompactFits(t, w)
+	}
 	test.Tap(explain)
 	if len(w.Canvas().Overlays().List()) == 0 {
 		t.Fatal("selection explanation did not open")
@@ -348,6 +363,12 @@ func assertCompactFits(t *testing.T, w fyne.Window) {
 					t.Errorf("overview minimum %v exceeds allocated %v", right.MinSize(), right.Size())
 				}
 				walkFlow(right, func(child fyne.CanvasObject) {
+					if b, ok := child.(*widget.Button); ok && (b.Text == "Save & Apply" || b.Text == "Test Server" || b.Text == "Disconnect" || b.Text == "Delete") {
+						p := fyne.CurrentApp().Driver().AbsolutePositionForObject(b)
+						if p.Y < 0 || p.Y+b.Size().Height > w.Canvas().Size().Height+1 {
+							t.Errorf("%s outside visible canvas: %v %v", b.Text, p, b.Size())
+						}
+					}
 					if scroll, ok := child.(*container.Scroll); ok && scroll.Visible() {
 						t.Error("main overview unexpectedly contains a scroll area")
 					}

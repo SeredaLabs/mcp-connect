@@ -19,7 +19,7 @@ func TestCompactSetupState(t *testing.T) {
 	c := &core.Connection{ID: core.NewID(), Name: "Fixture", URL: "https://example.invalid/mcp", Enabled: true}
 	v := newCompactView(a, w, widget.NewLabel("Settings"), widget.NewLabel("Clients"), nil, widget.NewLabel("Last server check"), func() (*core.Connection, bool) { return c, true }, "/Applications/Test With Spaces.app/Contents/MacOS/mcp-connect")
 	w.SetContent(v.content)
-	w.Resize(fyne.NewSize(960, 800))
+	w.Resize(fyne.NewSize(960, 740))
 	w.Show()
 	v.refresh(c, false, false)
 	if v.launch.Disabled() || v.vscode.Disabled() || !v.editor.Visible() {
