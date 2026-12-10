@@ -117,7 +117,7 @@ func (u *updateControls) startInstall() {
 		text := widget.NewLabel("This is a portable copy. Download the new portable archive, close this app and your AI clients, then replace the app at the same location. An installer would move it to a different location.")
 		text.Wrapping = fyne.TextWrapWord
 		link := widget.NewHyperlink("Download portable update", &url.URL{Scheme: "https", Host: "seredalabs.github.io", Path: "/mcp-connect/"})
-		dialog.NewCustom("Update portable copy", "Close", container.NewVBox(text, link), u.window).Show()
+		newAppDialog("Update portable copy", container.NewVBox(text, link), u.window).Show()
 		return
 	}
 	message := "Download and verify v" + u.available.Version + ", then close MCP Connect and open the standard installer. Your profiles and credentials stay in place. Close active AI-client adapter sessions before installing; restart clients afterward."

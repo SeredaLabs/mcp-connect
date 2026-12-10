@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/SeredaLabs/mcp-connect/internal/core"
@@ -74,12 +74,18 @@ func showLaunchParameters(a fyne.App, w fyne.Window, executable, id string) {
 	copyValue := func(label, value string) fyne.CanvasObject {
 		content := wrappedLabel(value)
 		content.TextStyle.Monospace = true
+		content.Wrapping = fyne.TextWrapBreak
+		caption := canvas.NewText(label, neutralTone)
+		caption.TextSize = 12
 		copy := widget.NewButtonWithIcon("Copy", theme.ContentCopyIcon(), func() { a.Clipboard().SetContent(value) })
-		return panel(container.NewVBox(widget.NewLabelWithStyle(label, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), content, container.NewHBox(copy)), 10)
+		return panel(container.NewVBox(container.NewBorder(nil, nil, caption, container.NewThemeOverride(copy, &headerActionTheme{Theme: a.Settings().Theme()})), content), 8)
 	}
-	body := container.NewVBox(wrappedLabel("Add an MCP server using a local command (stdio). Enter the executable and arguments in separate fields."), copyValue("Path to MCP Connect", executable), copyValue("Launch arguments", "serve "+id), container.NewHBox(widget.NewButtonWithIcon("Copy JSON entry", theme.ContentCopyIcon(), func() { a.Clipboard().SetContent(launchEntry(executable, id)) })), wrappedLabel("Credentials remain in your system vault. The JSON is one server entry, not a complete client configuration. Local apps only; web and mobile chats cannot start this executable."))
-	popup := dialog.NewCustom("Connect another MCP app", "Close", body, w)
-	popup.Resize(fyne.NewSize(660, 580))
+	copyJSON := widget.NewButtonWithIcon("Copy JSON entry", theme.ContentCopyIcon(), func() { a.Clipboard().SetContent(launchEntry(executable, id)) })
+	copyJSON.Importance = widget.HighImportance
+	footer := container.NewVBox(wrappedLabel("Credentials stay in your system vault. These parameters are for local MCP apps; JSON is one server entry."))
+	body := container.NewBorder(nil, footer, nil, nil, container.NewVBox(wrappedLabel("Add a local MCP server (stdio). Copy the path and arguments into separate fields."), copyValue("Path to MCP Connect", executable), copyValue("Launch arguments", "serve "+id)))
+	popup := newAppDialog("Connect another MCP app", body, w, copyJSON)
+	popup.Resize(fyne.NewSize(660, 460))
 	popup.Show()
 }
 
@@ -89,9 +95,7 @@ func showManualSettings(a fyne.App, w fyne.Window, options []core.ClientSettings
 		return
 	}
 	instructions := wrappedLabel("")
-	code := wrappedLabel("")
-	code.TextStyle.Monospace = true
-	code.Wrapping = fyne.TextWrapBreak
+	code := newJSONCodeView(a.Settings().Theme())
 	current := options[0]
 	copy := widget.NewButtonWithIcon("Copy configuration", theme.ContentCopyIcon(), func() { a.Clipboard().SetContent(current.CopyText) })
 	copy.Importance = widget.HighImportance
@@ -104,19 +108,16 @@ func showManualSettings(a fyne.App, w fyne.Window, options []core.ClientSettings
 			if o.Title == title {
 				current = o
 				instructions.SetText(o.Instructions)
-				code.SetText(o.CopyText)
+				code.setText(o.CopyText)
 				break
 			}
 		}
 	})
 	selector.SetSelectedIndex(0)
 	top := container.NewVBox(selector, instructions)
-	var popup *dialog.CustomDialog
-	close := widget.NewButton("Close", func() { popup.Hide() })
-	actions := container.NewBorder(nil, nil, copy, close)
-	footer := container.NewVBox(wrappedLabel("Merge this entry with existing servers. Export does not confirm a working connection."), actions)
-	body := container.NewBorder(top, footer, nil, nil, panel(container.NewVScroll(code), 0))
-	popup = dialog.NewCustomWithoutButtons("Manual MCP setup", body, w)
+	footer := wrappedLabel("Merge this entry with existing servers. Export does not confirm a working connection.")
+	body := container.NewBorder(top, footer, nil, nil, panel(code.content, 0))
+	popup := newAppDialog("Manual MCP setup", body, w, copy)
 	popup.Resize(fyne.NewSize(660, 560))
 	popup.Show()
 }

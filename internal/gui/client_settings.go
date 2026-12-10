@@ -51,7 +51,10 @@ func showClientSettings(a fyne.App, w fyne.Window, settings core.ClientSettings)
 		primary = widget.NewButtonWithIcon(settings.ActionLabel, theme.NavigateNextIcon(), openDesktop)
 	}
 	primary.Importance = widget.HighImportance
-	popup := dialog.NewCustom(title, "Close", container.NewVBox(instructions, container.NewHBox(primary, openConfig)), w)
+	if configPath == "" {
+		openConfig.Hide()
+	}
+	popup := newAppDialog(title, container.NewVScroll(instructions), w, primary, openConfig)
 	popup.Resize(fyne.NewSize(540, 300))
 	popup.Show()
 	if openDesktop != nil && settings.OpenOnShow {

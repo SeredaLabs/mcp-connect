@@ -59,6 +59,8 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	checks := map[string]checkResult{}
 	serverLamp := newIndicator("Server not checked", neutralTone)
 	feedbackLamp := newIndicator("Ready", neutralTone)
+	feedbackLamp.plain = true
+	feedbackLamp.label.Hide()
 	name := widget.NewEntry()
 	name.SetPlaceHolder("My workspace")
 	endpoint := widget.NewEntry()
@@ -114,7 +116,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	var list *widget.List
 	var buttons []*widget.Button
 	pageTitle := canvas.NewText("New connection", ink)
-	pageTitle.TextSize = 23
+	pageTitle.TextSize = 22
 	pageTitle.TextStyle.Bold = true
 	clientLabels := map[string]*indicator{}
 	for _, key := range []string{"claude", "codex", "claude-desktop", "chatgpt"} {
@@ -294,13 +296,10 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		refreshStatus()
 	}
 	list = widget.NewList(func() int { return len(connections) }, func() fyne.CanvasObject {
-		title := widget.NewLabelWithStyle("Connection", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-		title.Truncation = fyne.TextTruncateEllipsis
-		return container.NewVBox(title, newIndicator("Disabled", neutralTone))
+		return newProfileRow()
 	}, func(id widget.ListItemID, o fyne.CanvasObject) {
-		box := o.(*fyne.Container)
+		row := o.(*profileRow)
 		c := connections[id]
-		box.Objects[0].(*widget.Label).SetText(c.Name)
 		text, tone := "Disabled", neutralTone
 		if c.Enabled {
 			text, tone = "Profile enabled", blueTone
@@ -312,7 +311,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 				text, tone = "Check failed", redTone
 			}
 		}
-		box.Objects[1].(*indicator).Set(text, tone)
+		row.set(c.Name, text, tone)
 	})
 	list.OnSelected = func(id widget.ListItemID) {
 		if busy {
@@ -821,7 +820,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			section("Anthropic", "Claude Code registers for all projects of this user. Claude Desktop registers for its local chat, not Cowork or claude.ai. Click a status badge for the app’s MCP settings. Configuration files are available as an additional action."),
 			section("Web & mobile", "This utility configures this computer. A regular browser or mobile chat does not load its local adapter. Those surfaces need a separate remote integration."))
 		basics.Open(0)
-		popup := dialog.NewCustom("How to connect", "Close", container.NewVScroll(basics), w)
+		popup := newAppDialog("How to connect", container.NewVScroll(basics), w)
 		popup.Resize(fyne.NewSize(620, 440))
 		popup.Show()
 	})
@@ -836,7 +835,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			detail = details + "\n\n" + detail
 		}
 		content := connectionDetailsContent(status.Text, detail, verified, checkedAt)
-		popup := dialog.NewCustom("Connection details", "Close", content, w)
+		popup := newAppDialog("Connection details", content, w)
 		popup.Resize(fyne.NewSize(620, 500))
 		popup.Show()
 	})
@@ -876,7 +875,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		maintenance.Wrapping = fyne.TextWrapWord
 		content := container.NewVBox(identity, updates.aboutContent(), widget.NewSeparator(), container.NewHBox(widget.NewLabel("Made & designed by"), credit), docs,
 			widget.NewAccordion(widget.NewAccordionItem("Moving, updating & removing", maintenance)))
-		popup := dialog.NewCustom("About MCP Connect", "Close", container.NewVScroll(content), w)
+		popup := newAppDialog("About MCP Connect", container.NewVScroll(content), w)
 		popup.Resize(fyne.NewSize(560, 480))
 		popup.Show()
 	})
@@ -950,6 +949,12 @@ func (*connectTheme) Color(n fyne.ThemeColorName, v fyne.ThemeVariant) color.Col
 		return ink
 	case theme.ColorNamePrimary:
 		return color.NRGBA{54, 96, 228, 255}
+	case theme.ColorNameSuccess:
+		return greenTone
+	case theme.ColorNameWarning:
+		return amberTone
+	case theme.ColorNameError:
+		return redTone
 	case theme.ColorNameButton:
 		return color.NRGBA{235, 240, 248, 255}
 	case theme.ColorNameInputBackground:
@@ -959,7 +964,7 @@ func (*connectTheme) Color(n fyne.ThemeColorName, v fyne.ThemeVariant) color.Col
 	case theme.ColorNameSelection:
 		return color.NRGBA{220, 231, 255, 255}
 	case theme.ColorNamePlaceHolder:
-		return color.NRGBA{132, 144, 163, 255}
+		return neutralTone
 	}
 	return theme.DefaultTheme().Color(n, theme.VariantLight)
 }
@@ -968,7 +973,7 @@ func (*connectTheme) Size(n fyne.ThemeSizeName) float32 {
 	case theme.SizeNameText:
 		return 14
 	case theme.SizeNamePadding:
-		return 5
+		return 4
 	case theme.SizeNameInputRadius:
 		return 8
 	case theme.SizeNameInputBorder:

@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	neutralTone = color.NRGBA{R: 126, G: 140, B: 161, A: 255}
+	neutralTone = color.NRGBA{R: 88, G: 102, B: 122, A: 255}
 	blueTone    = color.NRGBA{R: 54, G: 96, B: 228, A: 255}
 	greenTone   = color.NRGBA{R: 20, G: 148, B: 102, A: 255}
 	amberTone   = color.NRGBA{R: 183, G: 121, B: 20, A: 255}
@@ -25,6 +25,7 @@ type indicator struct {
 	background *canvas.Rectangle
 	accessory  *fyne.Container
 	leading    fyne.CanvasObject
+	plain      bool
 }
 
 func newIndicator(text string, tone color.NRGBA) *indicator {
@@ -44,6 +45,9 @@ func (i *indicator) Set(text string, tone color.NRGBA) {
 	i.dot.Refresh()
 	// Pale background keeps the signal readable without tinting the whole card.
 	i.background.FillColor = color.NRGBA{R: uint8(239 + int(tone.R)/16), G: uint8(239 + int(tone.G)/16), B: uint8(239 + int(tone.B)/16), A: 255}
+	if i.plain {
+		i.background.FillColor = color.Transparent
+	}
 	i.background.Refresh()
 	i.Refresh()
 }

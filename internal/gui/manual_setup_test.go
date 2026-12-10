@@ -30,7 +30,7 @@ func TestManualSetupActionsStayOutsideCodeScroll(t *testing.T) {
 	var copy, close *widget.Button
 	var inspect func(fyne.CanvasObject, bool)
 	inspect = func(o fyne.CanvasObject, inScroll bool) {
-		if button, ok := o.(*widget.Button); ok && (button.Text == "Copy configuration" || button.Text == "Close") {
+		if button, ok := o.(*widget.Button); ok && (button.Text == "Copy configuration" || button.Text == "Copy JSON entry" || button.Text == "Close") {
 			if inScroll {
 				t.Error("setup action hidden inside scroll content")
 			}
@@ -77,4 +77,17 @@ func TestManualSetupActionsStayOutsideCodeScroll(t *testing.T) {
 	if len(w.Canvas().Overlays().List()) != 0 {
 		t.Fatal("close did not dismiss setup dialog")
 	}
+	path := "/Applications/Long folder/MCP Connect.app/Contents/MacOS/mcp-connect"
+	showLaunchParameters(a, w, path, "mcp-0123456789abcdef")
+	copy, close = nil, nil
+	inspect(w.Canvas().Overlays().List()[0], false)
+	if copy == nil || close == nil {
+		t.Fatal("generic setup actions missing")
+	}
+	captureFlow(t, w, "other-app-setup-aligned")
+	test.Tap(copy)
+	if a.Clipboard().Content() != launchEntry(path, "mcp-0123456789abcdef") {
+		t.Fatal("generic JSON copy changed the entry")
+	}
+	test.Tap(close)
 }

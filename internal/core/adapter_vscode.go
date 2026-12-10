@@ -20,7 +20,7 @@ func VSCodeManualSettings(executable, id string) []ClientSettings {
 		return string(data)
 	}
 	return []ClientSettings{
-		{Title: "VS Code · Copilot (recommended)", Instructions: "In VS Code, run Chat: Open Customizations, select MCP Servers, then add a server to Global > Copilot Global. Merge this entry into the Copilot user mcp-config.json (normally ~/.copilot/mcp-config.json). Run MCP Connect on the same computer as the harness. Verify a tool call in the intended session.", CopyText: encode("mcpServers", copilot)},
-		{Title: "VS Code · Local compatibility", Instructions: "For the deprecated Local harness only: run MCP: Open User Configuration and merge this entry into the editor-managed mcp.json. This servers format is different from native Copilot configuration. Local is scheduled for removal in February 2027; prefer the Copilot format for new setups.", CopyText: encode("servers", local)},
+		{Title: "VS Code · Copilot (recommended)", Instructions: "1. Run Chat: Open Customizations → MCP Servers.\n2. Add a server to Global > Copilot Global (user mcp-config.json).\n3. Merge the entry below, then verify a tool call. Use MCP Connect on the same computer as the Copilot harness.", CopyText: encode("mcpServers", copilot)},
+		{Title: "VS Code · Local compatibility", Instructions: "1. Run MCP: Open User Configuration.\n2. Merge this entry into the editor-managed mcp.json.\nFor the deprecated Local harness only (removal scheduled February 2027). Prefer Copilot for new setups.", CopyText: encode("servers", local)},
 	}
 }
