@@ -12,10 +12,10 @@ Build a native desktop package with the dependencies pinned in `go.mod` and `go.
 
 | Platform | Tools |
 |---|---|
-| macOS | Go 1.27.2+, Xcode Command Line Tools |
-| Windows AMD64 | Go 1.27.2+, Git Bash, MSYS2 UCRT64 GCC |
-| Windows ARM64 | Go 1.27.2+, Git Bash, MSYS2 CLANGARM64 clang |
-| Ubuntu 24.04 | Go 1.27.2+, C compiler, GUI development libraries |
+| macOS | Go 1.27.5+, Xcode Command Line Tools |
+| Windows AMD64 | Go 1.27.5+, Git Bash, MSYS2 UCRT64 GCC |
+| Windows ARM64 | Go 1.27.5+, Git Bash, MSYS2 CLANGARM64 clang |
+| Ubuntu 24.04 | Go 1.27.5+, C compiler, GUI development libraries |
 
 Windows builds need `7z` or `zip` on PATH. Set `CC` to the full path of the appropriate MSYS2 compiler, so another compiler on PATH cannot take precedence.
 

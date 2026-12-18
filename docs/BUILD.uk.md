@@ -10,10 +10,10 @@
 
 | Платформа | Інструменти |
 |---|---|
-| macOS | Go 1.27.2+, Xcode Command Line Tools |
-| Windows AMD64 | Go 1.27.2+, Git Bash, MSYS2 UCRT64 GCC |
-| Windows ARM64 | Go 1.27.2+, Git Bash, MSYS2 CLANGARM64 clang |
-| Ubuntu 24.04 | Go 1.27.2+, компілятор C, бібліотеки для графічного інтерфейсу |
+| macOS | Go 1.27.5+, Xcode Command Line Tools |
+| Windows AMD64 | Go 1.27.5+, Git Bash, MSYS2 UCRT64 GCC |
+| Windows ARM64 | Go 1.27.5+, Git Bash, MSYS2 CLANGARM64 clang |
+| Ubuntu 24.04 | Go 1.27.5+, компілятор C, бібліотеки для графічного інтерфейсу |
 
 Для Windows потрібен `7z` або `zip` у PATH. Установіть `CC` у повний шлях до відповідного компілятора MSYS2, щоб випадково не використати інший компілятор із PATH.
 

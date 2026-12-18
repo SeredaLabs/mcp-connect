@@ -2458,7 +2458,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ========================================================================
-golang.org/x/net v0.60.0 — LICENSE
+golang.org/x/net v0.64.0 — LICENSE
 ========================================================================
 
 Copyright 2009 The Go Authors.
@@ -2524,7 +2524,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ========================================================================
-golang.org/x/sync v0.23.0 — LICENSE
+golang.org/x/sync v0.25.0 — LICENSE
 ========================================================================
 
 Copyright 2009 The Go Authors.
@@ -2590,7 +2590,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ========================================================================
-golang.org/x/text v0.42.0 — LICENSE
+golang.org/x/text v0.44.0 — LICENSE
 ========================================================================
 
 Copyright 2009 The Go Authors.
