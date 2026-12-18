@@ -89,6 +89,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		}
 	}
 	var refreshAuthFields func()
+	var showCredentials func(bool)
 
 	guide := systemGuidance()
 	hints := map[string]string{}
@@ -243,7 +244,22 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			refreshStatus()
 		}
 	}
-	endpoint.OnChanged = func(string) { invalidateCheck() }
+	endpoint.OnChanged = func(value string) {
+		if !loading && !busy && savedProfile != nil && strings.TrimSpace(value) != savedProfile.URL {
+			// Never carry credentials loaded from the vault over to a new server.
+			if loadedEndpoint != "" {
+				loading = true
+				login.SetText("")
+				password.SetText("")
+				loadedEndpoint = ""
+				loading = false
+			}
+			showCredentials(true)
+		} else if !loading && !busy && savedProfile != nil && authMethod.Visible() {
+			showCredentials(true)
+		}
+		invalidateCheck()
+	}
 	login.OnChanged = func(string) { invalidateCheck() }
 	password.OnChanged = func(string) { loadedEndpoint = ""; invalidateCheck() }
 	authMethod.OnChanged = func(string) {
@@ -311,6 +327,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		loadedEndpoint = ""
 		authMethod.SetSelected("Login & password")
 		apiHeader.SetSelected("X-API-Key")
+		showCredentials(true)
 		pageTitle.Text = "New connection"
 		pageTitle.Refresh()
 		name.SetText("")
@@ -364,6 +381,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		c := connections[id]
 		selected = c.ID
 		savedProfile = &c
+		showCredentials(false)
 		credentialsChanged = false
 		loadedEndpoint = ""
 		authMethod.SetSelected(authLabels[core.AuthMode(c.AuthType)])
@@ -645,6 +663,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			loading = false
 			pageTitle.Text = c.Name
 			pageTitle.Refresh()
+			showCredentials(false)
 			clientResults[c.ID] = nil
 			showReport(c, report)
 			if result != nil {
@@ -656,8 +675,29 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	}, guide.apply)
 
 	save.Importance = widget.HighImportance
-	edit := widget.NewButtonWithIcon("Edit saved credentials", theme.DocumentCreateIcon(), func() {
-		if selected == "" {
+	edit := widget.NewButtonWithIcon("Edit credentials", theme.DocumentCreateIcon(), func() {
+		if savedProfile == nil {
+			return
+		}
+		if authMethod.Visible() {
+			loading = true
+			authMethod.SetSelected(authLabels[core.AuthMode(savedProfile.AuthType)])
+			apiHeader.SetSelected(headerLabel(savedProfile.AuthHeader))
+			login.SetText("")
+			password.SetText("")
+			loadedEndpoint = ""
+			credentialsChanged = false
+			loading = false
+			showCredentials(false)
+			status.SetText("Saved connection")
+			feedbackLamp.Set("Saved", blueTone)
+			setDetails(guide.text("Saved credentials retained.", "Збережені облікові дані залишилися без змін."))
+			refreshStatus()
+			refreshServerLamp()
+			return
+		}
+		showCredentials(true)
+		if strings.TrimSpace(endpoint.Text) != savedProfile.URL {
 			return
 		}
 		id := selected
@@ -858,7 +898,6 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		caption.TextStyle.Bold = true
 		return container.NewVBox(caption, entry)
 	}
-	edit.SetText("Edit credentials")
 	credentialFields := container.NewGridWithColumns(2, field("Login", login), field("Password", password))
 	refreshAuthFields = func() {
 		credentialFields.Layout = layout.NewGridLayoutWithColumns(2)
@@ -877,6 +916,25 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		credentialFields.Refresh()
 	}
 	refreshAuthFields()
+	showCredentials = func(show bool) {
+		if show {
+			authMethod.Show()
+			credentialFields.Show()
+			edit.SetText("Cancel edit")
+		} else {
+			for _, b := range authMethod.buttons {
+				b.hint.leave()
+			}
+			authMethod.Hide()
+			credentialFields.Hide()
+			edit.SetText("Edit credentials")
+		}
+		if savedProfile == nil || (show && strings.TrimSpace(endpoint.Text) != savedProfile.URL) {
+			edit.Hide()
+		} else {
+			edit.Show()
+		}
+	}
 	fields := container.NewVBox(
 		container.NewGridWithColumns(2, field("Connection name", name), field("Server HTTPS URL", endpoint)), authMethod, credentialFields)
 	title := canvas.NewText("Connection settings", ink)

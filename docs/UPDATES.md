@@ -6,7 +6,7 @@
 
 ## Updating to 0.4.17
 
-ChatGPT Desktop and Codex can share one local MCP entry. The local plugin remains available as an alternative. English and Ukrainian hints explain setup, and separate indicators show server access and app configuration. Profiles with both OpenAI options keep both until you change the selection. Use **Save & Apply** if you move the app.
+Saved profiles show only the name and URL under Connection settings until you edit credentials or change the URL. ChatGPT Desktop and Codex can share one local MCP entry. The local plugin remains available as an alternative. English and Ukrainian hints explain setup, and separate indicators show server access and app configuration. Profiles with both OpenAI options keep both until you change the selection. Use **Save & Apply** if you move the app.
 
 ## Updating to 0.4.16
 

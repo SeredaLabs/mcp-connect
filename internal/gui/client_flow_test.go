@@ -62,6 +62,12 @@ func walkFlow(o fyne.CanvasObject, visit func(fyne.CanvasObject)) {
 	}
 }
 
+type editVault struct{ core.Vault }
+
+func (editVault) Get(string) (core.Credentials, error) {
+	return core.Credentials{Login: "fixture", Password: "test-only", Endpoint: "https://offline.example.invalid/mcp"}, nil
+}
+
 func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	base := test.NewApp()
 	a := &flowApp{App: base, driver: &flowDriver{Driver: base.Driver(), done: make(chan struct{}, 10)}}
@@ -229,11 +235,14 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	var authControls int
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
 		if _, ok := o.(*authSelector); ok {
+			if o.Visible() {
+				t.Fatal("saved profile exposes authorization")
+			}
 			authControls++
 		}
 	})
 	if authControls != 1 || len(w.Canvas().Overlays().List()) != 0 {
-		t.Fatal("authorization must stay on the main screen")
+		t.Fatal("saved profile should keep authorization collapsed inline")
 	}
 	captureFlow(t, w, "compact-single-screen")
 
@@ -321,6 +330,54 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	if !hovered.Checked {
 		t.Fatal("hover changed client selection")
 	}
+	// Edit reveals the saved form only on demand. Cancel must clear the
+	// visible values and leave the previously selected apps unchanged.
+	var edit *widget.Button
+	var selector *authSelector
+	var secret *widget.Entry
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		switch b := o.(type) {
+		case *widget.Button:
+			if b.Text == "Edit credentials" {
+				edit = b
+			}
+		case *authSelector:
+			selector = b
+		case *widget.Entry:
+			if b.Password {
+				secret = b
+			}
+		}
+	})
+	if edit == nil || selector == nil || selector.Visible() || secret == nil {
+		t.Fatal("unexpected saved profile layout")
+	}
+	s.Vault = editVault{}
+	test.Tap(edit)
+	select {
+	case <-a.driver.done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("edit timeout")
+	}
+	if !selector.Visible() || secret.Text != "test-only" || edit.Text != "Cancel edit" {
+		t.Fatal("edit did not restore credentials")
+	}
+	test.Tap(edit)
+	if selector.Visible() || secret.Text != "" || edit.Text != "Edit credentials" || !chatgpt.Checked {
+		t.Fatal("cancel did not reset credential fields")
+	}
+	s.Vault = nil
+	// Changing a saved endpoint must allow entering new credentials without a vault read.
+	var endpoint *widget.Entry
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if v, ok := o.(*widget.Entry); ok && v.Text == c.URL {
+			endpoint = v
+		}
+	})
+	if endpoint == nil {
+		t.Fatal("missing endpoint")
+	}
+	endpoint.SetText("https://new.example.invalid/mcp")
 	// All authentication forms must fit the supported laptop window size.
 	var auth *authSelector
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
@@ -328,7 +385,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 			auth = v
 		}
 	})
-	if auth == nil {
+	if auth == nil || !auth.Visible() {
 		t.Fatal("missing authorization selector")
 	}
 	w.Resize(fyne.NewSize(960, 740))
