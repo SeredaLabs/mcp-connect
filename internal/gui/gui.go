@@ -99,6 +99,9 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	chatgpt := newHintCheck("ChatGPT Plugin", func() string { return guide.client("chatgpt") })
 	status := widget.NewLabel("Add a connection, then test and connect.")
 	status.Truncation = fyne.TextTruncateEllipsis
+	feedbackHeading := widget.NewLabel("")
+	feedbackHeading.TextStyle = fyne.TextStyle{Bold: true}
+	feedbackHeading.Truncation = fyne.TextTruncateEllipsis
 	details := ""
 	detailSummary := widget.NewLabel("")
 	detailSummary.Truncation = fyne.TextTruncateEllipsis
@@ -150,6 +153,14 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		if formDirty() || summary == "" {
 			summary = changes.Text
 		}
+		heading := status.Text
+		if formDirty() && !busy && feedbackLamp.label.Text == "Pending" {
+			heading = guide.text("Review your selection", "Перевірте вибір")
+		}
+		if savedProfile != nil && !savedProfile.Enabled && heading == "Saved connection" {
+			heading = guide.text("Profile disabled", "Профіль вимкнено")
+		}
+		feedbackHeading.SetText(heading)
 		detailSummary.SetText(summary)
 		if overview != nil {
 			overview.refresh(savedProfile, formDirty(), busy)
@@ -189,7 +200,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			}
 		}
 		if !busy && !loading {
-			if formDirty() && (feedbackLamp.label.Text == "Applied" || feedbackLamp.label.Text == "Saved") {
+			if formDirty() && (feedbackLamp.label.Text == "Applied" || feedbackLamp.label.Text == "Saved" || feedbackLamp.label.Text == "Editing") {
 				feedbackLamp.Set("Pending", amberTone)
 			} else if !formDirty() && feedbackLamp.label.Text == "Pending" {
 				feedbackLamp.Set("Saved", blueTone)
@@ -594,7 +605,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			feedbackLamp.Set("Disabled", neutralTone)
 			details = "New adapter sessions are blocked. Close any existing client sessions."
 		} else {
-			status.SetText("Applied · restart your clients")
+			status.SetText(guide.text("App settings saved", "Налаштування програм збережено"))
 			if !c.ChatGPT && !c.Codex && !c.Claude && !c.ClaudeDesktop {
 				status.SetText("Universal connection ready")
 			}
@@ -607,7 +618,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 				if !c.Codex && !c.Claude && !c.ClaudeDesktop {
 					details = "Choose Connect… to set up another local app. Credentials stay in your vault."
 				} else {
-					details = guide.text("Settings saved. Restart your apps and open a new chat.", "Зміни збережено. Перезапустіть програми й відкрийте новий чат.")
+					details = guide.text("Restart your apps and open a new chat.", "Перезапустіть програми й відкрийте новий чат.")
 				}
 			}
 		}
@@ -709,6 +720,8 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		}, func() {
 			loading = true
 			defer func() { loading = false }()
+			feedbackLamp.Set("Editing", blueTone)
+			details = guide.text("Save & Apply to keep your changes or Cancel edit to discard them.", "Натисніть Save & Apply для збереження або Cancel edit для скасування.")
 			authMethod.SetSelected(authLabels[core.AuthMode(cred.AuthType)])
 			apiHeader.SetSelected(headerLabel(cred.AuthHeader))
 			login.SetText(cred.Login)
@@ -979,14 +992,18 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	})
 	viewDetails.Importance = widget.LowImportance
 	footerTheme := &headerActionTheme{Theme: a.Settings().Theme()}
-	statusCopy := container.NewThemeOverride(container.NewVBox(layout.NewSpacer(), detailSummary, layout.NewSpacer()), &statusTextTheme{Theme: a.Settings().Theme()})
-	feedback := panel(container.NewBorder(nil, nil, container.NewThemeOverride(feedbackLamp, footerTheme), container.NewThemeOverride(viewDetails, footerTheme), statusCopy), 6)
+	copyTheme := &statusTextTheme{Theme: a.Settings().Theme()}
 	overview = newCompactView(a, w, settingsCard, clientsHeader, clientCards, nil, func() (*core.Connection, bool) {
 		return savedProfile, savedProfile != nil && savedProfile.Enabled && !busy && !formDirty()
 	}, integrator.Executable)
 	header := pad(container.NewBorder(nil, nil, nil, container.NewHBox(serverLamp, enabled), pageTitle), 8)
-	footer := pad(container.NewVBox(feedback, container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save))), 8)
-	right := container.NewBorder(header, footer, nil, nil, overview.content)
+	feedback := newFeedbackArea(overview.content,
+		container.NewThemeOverride(feedbackLamp, footerTheme),
+		container.NewThemeOverride(feedbackHeading, copyTheme),
+		container.NewThemeOverride(detailSummary, copyTheme),
+		container.NewThemeOverride(viewDetails, footerTheme))
+	footer := container.New(layout.NewCustomPaddedLayout(0, 8, 8, 8), container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save)))
+	right := container.NewBorder(header, footer, nil, nil, feedback)
 
 	brand := canvas.NewText("MCP Connect", ink)
 	brand.TextSize = 18

@@ -231,6 +231,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	captureFlow(t, w, "compact-overview")
 	w.Resize(fyne.NewSize(960, 740))
 	captureFlow(t, w, "compact-minimum")
+	assertFeedbackLayout(t, w, true)
 	assertCompactFits(t, w)
 	var authControls int
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
@@ -359,10 +360,18 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("edit timeout")
 	}
+	w.Resize(fyne.NewSize(960, 740))
+	captureFlow(t, w, "compact-edit")
+	assertFeedbackLayout(t, w, false)
+	w.Resize(fyne.NewSize(1020, 850))
+	assertFeedbackLayout(t, w, true)
+	w.Resize(fyne.NewSize(960, 740))
+	assertFeedbackLayout(t, w, false)
 	if !selector.Visible() || secret.Text != "test-only" || edit.Text != "Cancel edit" {
 		t.Fatal("edit did not restore credentials")
 	}
 	test.Tap(edit)
+	assertFeedbackLayout(t, w, true)
 	if selector.Visible() || secret.Text != "" || edit.Text != "Edit credentials" || !chatgpt.Checked {
 		t.Fatal("cancel did not reset credential fields")
 	}
@@ -518,5 +527,34 @@ func TestExistingOpenAISelectionsSurviveOpening(t *testing.T) {
 	stored, err := s.Find(c.ID)
 	if err != nil || !stored.Codex || !stored.ChatGPT || stored.Claude || stored.ClaudeDesktop {
 		t.Fatal("unsaved edits changed profile", err)
+	}
+}
+
+func assertFeedbackLayout(t *testing.T, w fyne.Window, expanded bool) {
+	t.Helper()
+	assertCompactFits(t, w)
+	var panel *feedbackLayout
+	walkFlow(w.Content(), func(obj fyne.CanvasObject) {
+		if c, ok := obj.(*fyne.Container); ok {
+			if l, ok := c.Layout.(*feedbackLayout); ok {
+				panel = l
+			}
+		}
+	})
+	if panel == nil {
+		t.Fatal("feedback missing")
+	}
+	if panel.heading.Visible() != expanded {
+		t.Fatalf("expected expanded=%v at %v, panel=%v, body=%v", expanded, w.Canvas().Size(), panel.background.Size(), panel.body.MinSize())
+	}
+	bottom := panel.background.Position().Y + panel.background.Size().Height
+	if panel.summary.Position().Y+panel.summary.Size().Height > bottom || panel.body.MinSize().Height > panel.background.Position().Y {
+		t.Fatal("status overlaps the content or action bar")
+	}
+	if expanded && panel.summary.Position().Y < panel.heading.Position().Y+panel.heading.Size().Height {
+		t.Fatal("title overlaps summary")
+	}
+	if !expanded && panel.summary.Position().X+panel.summary.Size().Width > panel.details.Position().X {
+		t.Fatal("summary overlaps Details")
 	}
 }
