@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,6 +54,8 @@ func walkFlow(o fyne.CanvasObject, visit func(fyne.CanvasObject)) {
 		walkFlow(v.Content, visit)
 	case *widget.PopUp:
 		walkFlow(v.Content, visit)
+	case *hintButton:
+		visit(&v.Button)
 	case *hintCheck:
 		visit(&v.Check)
 
@@ -104,7 +107,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		if v, ok := o.(*widget.Check); ok && v.Text == "Enabled" {
 			enabled = v
 		}
-		if v, ok := o.(*widget.Check); ok && v.Text == "Codex" {
+		if v, ok := o.(*widget.Check); ok && v.Text == "ChatGPT & Codex" {
 			codex = v
 		}
 		if v, ok := o.(*widget.Button); ok && v.Text == "Save & Apply" {
@@ -131,7 +134,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		t.Fatal("explicitly disabled profile still enabled", stored)
 	}
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if v, ok := o.(*indicatorAction); ok && v.indicator.label.Text == "Retry" && v.Visible() {
+		if v, ok := o.(*indicatorAction); ok && v.indicator.label.Text == "Failed · Retry" && v.Visible() {
 			retry = v
 		}
 	})
@@ -258,7 +261,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	var chatgpt *widget.Check
 	var explain *widget.Button
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if v, ok := o.(*widget.Check); ok && v.Text == "ChatGPT Desktop" {
+		if v, ok := o.(*widget.Check); ok && v.Text == "ChatGPT Plugin" {
 			chatgpt = v
 		}
 		if v, ok := o.(*widget.Button); ok && v.Text == "How to connect" {
@@ -269,10 +272,31 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		t.Fatal("missing contextual help")
 	}
 	chatgpt.SetChecked(true)
+	if codex.Checked {
+		t.Fatal("direct entry and plugin both selected")
+	}
+	codex.SetChecked(true)
+	if chatgpt.Checked {
+		t.Fatal("plugin still selected after choosing direct setup")
+	}
+	chatgpt.SetChecked(true)
 	captureFlow(t, w, "selected-modes")
+	var pending *indicatorAction
+	walkFlow(w.Content(), func(obj fyne.CanvasObject) {
+		if action, ok := obj.(*indicatorAction); ok && action.Visible() && action.indicator.label.Text == "Pending" {
+			pending = action
+		}
+	})
+	if pending == nil || pending.hint.text == nil || !strings.Contains(pending.hint.text(), "Save & Apply") {
+		t.Fatal("pending option missing apply instructions")
+	}
+	test.Tap(pending)
+	if len(w.Canvas().Overlays().List()) != 0 {
+		t.Fatal("pending setup should use inline guidance")
+	}
 	var hovered *hintCheck
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if v, ok := o.(*hintCheck); ok && v.Text == "ChatGPT Desktop" {
+		if v, ok := o.(*hintCheck); ok && v.Text == "ChatGPT Plugin" {
 			hovered = v
 		}
 	})
@@ -378,5 +402,64 @@ func assertCompactFits(t *testing.T, w fyne.Window) {
 	})
 	if !found {
 		t.Fatal("missing application shell")
+	}
+}
+
+func TestExistingOpenAISelectionsSurviveOpening(t *testing.T) {
+	a := test.NewApp()
+	defer a.Quit()
+	dir := t.TempDir()
+	s := &core.Store{Dir: dir}
+	c := core.Connection{ID: core.NewID(), Name: "Existing profile", URL: "https://example.invalid/mcp", Enabled: true, Codex: true, ChatGPT: true}
+	if err := s.Write([]core.Connection{c}); err != nil {
+		t.Fatal(err)
+	}
+	if err := updater.SetCheckOnLaunch(dir, false); err != nil {
+		t.Fatal(err)
+	}
+	i := &core.Integrator{Home: dir, Executable: filepath.Join(dir, "adapter"), Find: func(string) string { return "fixture" }}
+	path := filepath.Join(dir, "config.toml")
+	i.Clients, _ = core.NewClientRegistry(
+		core.ClientBinding{Adapter: core.NewCodexAdapter(i, path), Name: "Direct", Selected: func(c core.Connection) bool { return c.Codex }},
+		core.ClientBinding{Adapter: core.NewChatGPTAdapter(i, path), Name: "Plugin", Selected: func(c core.Connection) bool { return c.ChatGPT }},
+		core.ClientBinding{Adapter: core.NewClaudeAdapter(i, filepath.Join(dir, "cli.json")), Name: "CLI", Selected: func(c core.Connection) bool { return c.Claude }},
+		core.ClientBinding{Adapter: core.NewClaudeDesktopAdapter(i, filepath.Join(dir, "desktop.json")), Name: "Desktop", Selected: func(c core.Connection) bool { return c.ClaudeDesktop }},
+	)
+	w := newWindow(a, s, i)
+	defer func() { w.SetCloseIntercept(nil); w.Close() }()
+	w.Resize(fyne.NewSize(960, 740))
+	w.Show()
+	boxes := map[string]*hintCheck{}
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if b, ok := o.(*hintCheck); ok {
+			boxes[b.Text] = b
+		}
+	})
+	if len(boxes) != 4 || !boxes["ChatGPT & Codex"].Checked || !boxes["ChatGPT Plugin"].Checked {
+		t.Fatal("legacy OpenAI choices were changed")
+	}
+	assertCompactFits(t, w)
+	boxes["ChatGPT Plugin"].SetChecked(false)
+	boxes["Claude Desktop"].SetChecked(true)
+	i.Find = func(key string) string {
+		if key == "claude" {
+			return ""
+		}
+		return "fixture"
+	}
+	boxes["Claude Code CLI"].SetChecked(true)
+	missing := false
+	walkFlow(w.Content(), func(o fyne.CanvasObject) {
+		if b, ok := o.(*indicatorAction); ok && b.indicator.label.Text == "App not found" && b.Visible() {
+			missing = strings.Contains(b.hint.text(), "Claude Code")
+		}
+	})
+	if !missing {
+		t.Fatal("missing Claude CLI has no guidance")
+	}
+	captureFlow(t, w, "missing-cli")
+	stored, err := s.Find(c.ID)
+	if err != nil || !stored.Codex || !stored.ChatGPT || stored.Claude || stored.ClaudeDesktop {
+		t.Fatal("unsaved edits changed profile", err)
 	}
 }

@@ -4,6 +4,10 @@
 
 [← Overview](../README.md) · [Security](../SECURITY.md)
 
+## Updating to 0.4.17
+
+ChatGPT Desktop and Codex can share one local MCP entry. The local plugin remains available as an alternative. English and Ukrainian hints explain setup, and separate indicators show server access and app configuration. Profiles with both OpenAI options keep both until you change the selection. Use **Save & Apply** if you move the app.
+
 ## Updating to 0.4.16
 
 [0.4.16 Preview](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.16) includes security fixes in Go 1.27.5 and `golang.org/x/net` v0.64.0. If you use 0.4.15, install the update in the same location and restart your AI clients. No profile migration or reconfiguration is needed.

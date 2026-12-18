@@ -20,7 +20,7 @@ func showClientSettings(a fyne.App, w fyne.Window, settings core.ClientSettings)
 	openConfig := widget.NewButtonWithIcon("Configuration file", theme.DocumentIcon(), func() {
 		info, err := os.Stat(configPath)
 		if os.IsNotExist(err) {
-			dialog.ShowInformation("Configuration file", "No configuration file yet. Select this app and use Save & Connect first.", w)
+			dialog.ShowInformation("Configuration file", "No configuration file yet. Select this app and use Save & Apply first.", w)
 			return
 		}
 		if err != nil || info.IsDir() {

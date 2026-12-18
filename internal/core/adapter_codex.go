@@ -104,7 +104,7 @@ func (i *CodexAdapter) ReadShared(id string) (Registration, bool, error) {
 	return i.shared(id)
 }
 func (i *CodexAdapter) Settings(id string) (ClientSettings, error) {
-	return ClientSettings{Title: "Codex settings", URL: &url.URL{Scheme: "codex", Host: "settings"}, Instructions: "Open Settings in the OpenAI desktop app. If you use only Codex CLI, its settings are in: " + i.configPath, Direct: true}, nil
+	return ClientSettings{Title: "ChatGPT & Codex · MCP settings", URL: &url.URL{Scheme: "codex", Host: "settings"}, Instructions: "In ChatGPT Desktop, open Settings → MCP servers. Codex uses the same local configuration at " + i.configPath, Direct: true}, nil
 }
 
 type codexRegistration struct {

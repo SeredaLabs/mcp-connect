@@ -62,6 +62,7 @@ type indicatorAction struct {
 	indicator *indicator
 	onTapped  func()
 	outline   *canvas.Rectangle
+	hint      hoverHint
 	hovered   bool
 	focused   bool
 }
@@ -82,18 +83,24 @@ func (i *indicatorAction) CreateRenderer() fyne.WidgetRenderer {
 }
 func (i *indicatorAction) Tapped(*fyne.PointEvent) {
 	if !i.Disabled() {
+		i.hint.leave()
 		i.onTapped()
 	}
 }
-func (i *indicatorAction) Cursor() desktop.Cursor         { return desktop.PointerCursor }
-func (i *indicatorAction) MouseIn(*desktop.MouseEvent)    { i.hovered = true; i.refreshOutline() }
+func (i *indicatorAction) Cursor() desktop.Cursor { return desktop.PointerCursor }
+func (i *indicatorAction) MouseIn(*desktop.MouseEvent) {
+	i.hint.enter(i)
+	i.hovered = true
+	i.refreshOutline()
+}
 func (i *indicatorAction) MouseMoved(*desktop.MouseEvent) {}
-func (i *indicatorAction) MouseOut()                      { i.hovered = false; i.refreshOutline() }
+func (i *indicatorAction) MouseOut()                      { i.hint.leave(); i.hovered = false; i.refreshOutline() }
 func (i *indicatorAction) FocusGained()                   { i.focused = true; i.refreshOutline() }
 func (i *indicatorAction) FocusLost()                     { i.focused = false; i.refreshOutline() }
 func (i *indicatorAction) TypedRune(rune)                 {}
 func (i *indicatorAction) TypedKey(event *fyne.KeyEvent) {
 	if !i.Disabled() && (event.Name == fyne.KeyReturn || event.Name == fyne.KeySpace) {
+		i.hint.leave()
 		i.onTapped()
 	}
 }

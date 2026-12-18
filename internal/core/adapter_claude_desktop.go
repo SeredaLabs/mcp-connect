@@ -180,7 +180,7 @@ func (adapter *ClaudeDesktopAdapter) Set(ctx context.Context, r RegistrationRequ
 	return adapter.setDesktop(r.ID, r.Enabled, r.Executable)
 }
 func (i *ClaudeDesktopAdapter) Settings(id string) (ClientSettings, error) {
-	return ClientSettings{Title: "Claude Desktop · MCP settings", ConfigPath: i.configPath, Instructions: "In Claude, open:\nSettings → Desktop app → Developer\n\nThis is where you can check local MCP servers and their logs. Restart Claude after Save & Connect to load updated settings.", URL: &url.URL{Scheme: "claude", Host: "claude.ai", Path: "/new"}, ActionLabel: "Open Claude Desktop", OpenOnShow: true, Unavailable: "Configured · desktop app unavailable"}, nil
+	return ClientSettings{Title: "Claude Desktop · MCP settings", ConfigPath: i.configPath, Instructions: "In Claude, open:\nSettings → Desktop app → Developer\n\nThis is where you can check local MCP servers and their logs. Restart Claude after Save & Apply to load updated settings.", URL: &url.URL{Scheme: "claude", Host: "claude.ai", Path: "/new"}, ActionLabel: "Open Claude Desktop", OpenOnShow: true, Unavailable: "Configured · desktop app unavailable"}, nil
 }
 
 type desktopRegistration struct {

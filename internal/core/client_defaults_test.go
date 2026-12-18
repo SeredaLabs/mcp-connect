@@ -20,9 +20,9 @@ func assertClientSelections(t *testing.T, r *ClientRegistry) {
 		id, name string
 		profile  Connection
 	}{
-		{"codex", "Codex", Connection{Codex: true}},
-		{"chatgpt", "ChatGPT Desktop", Connection{ChatGPT: true}},
-		{"claude", "Claude Code", Connection{Claude: true}},
+		{"codex", "ChatGPT & Codex", Connection{Codex: true}},
+		{"chatgpt", "ChatGPT Plugin", Connection{ChatGPT: true}},
+		{"claude", "Claude Code CLI", Connection{Claude: true}},
 		{"claude-desktop", "Claude Desktop", Connection{ClaudeDesktop: true}},
 	} {
 		binding, err := r.Lookup(tc.id)
@@ -58,7 +58,7 @@ func TestBindingOrderIndependentOfAdapterOrder(t *testing.T) {
 func TestBindingRejectsInvalidComposition(t *testing.T) {
 	host := &Integrator{Home: t.TempDir()}
 	a := NewCodexAdapter(host, "")
-	d := clientDefinition{"codex", "Codex", func(c Connection) bool { return c.Codex }}
+	d := clientDefinition{"codex", "ChatGPT & Codex", func(c Connection) bool { return c.Codex }}
 	for _, tc := range []struct {
 		name        string
 		definitions []clientDefinition
