@@ -5,7 +5,7 @@
 </h1>
 
 [![Збирання](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml)
-[![Попередній випуск](https://img.shields.io/badge/release-0.4.15%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
+[![Попередній випуск](https://img.shields.io/badge/release-0.4.16%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
 [![Платформи](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-blue)](#платформи)
 [![Ліцензія](https://img.shields.io/badge/license-MIT-purple)](https://github.com/SeredaLabs/mcp-connect/blob/main/LICENSE)
 
@@ -21,7 +21,7 @@ MCP Connect — компактна настільна утиліта для пі
 
 ## 🆕 Поточний випуск
 
-[**0.4.15 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.15) додає компактний інтерфейс на одному екрані, окреме налаштування VS Code та довільних MCP-програм, читабельний перегляд JSON і назви підключень у плагінах ChatGPT. Активність профілю не залежить від галочок автоматичних клієнтів. Наявні профілі, облікові дані та технічні ID збережено. Докладніше — [оновлення](https://github.com/SeredaLabs/mcp-connect/blob/main/docs/UPDATES.uk.md) та [архітектура](https://github.com/SeredaLabs/mcp-connect/blob/main/docs/INTEGRATIONS.uk.md).
+[**0.4.16 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.16) містить оновлення Go до 1.27.5 та `golang.org/x/net` до v0.64.0 для всіх шести збірок. Наявні профілі, облікові дані та реєстрації клієнтів зберігаються. Докладніше — [оновлення](https://github.com/SeredaLabs/mcp-connect/blob/main/docs/UPDATES.uk.md) та [архітектура](https://github.com/SeredaLabs/mcp-connect/blob/main/docs/INTEGRATIONS.uk.md).
 
 <a id="демонстрація"></a>
 
@@ -176,7 +176,7 @@ Codex зберігає пряму реєстрацію для локальног
 
 ## 🧪 Межі попереднього випуску
 
-Поточна версія **0.4.15 Preview** призначена для розробників і раннього тестування. Починаючи з версії 0.4.4, у пакуванні виправлено мінімальну версію macOS: 13.0. macOS-пакунки 0.4.3 фактично вимагали macOS 15; використовуйте виправлений випуск.
+Поточна версія **0.4.16 Preview** призначена для розробників і раннього тестування. Починаючи з версії 0.4.4, у пакуванні виправлено мінімальну версію macOS: 13.0. macOS-пакунки 0.4.3 фактично вимагали macOS 15; використовуйте виправлений випуск.
 
 Нативний CI запускає unit- і контрактні тести, перевірки залежностей, збирання пакунків, оновлення встановленої 0.4.13 та видалення на Windows/Linux. Linux AMD64 також проходить перевірку гонок. Опис релізу містить посилання на підтверджений запуск і контрольні суми пакунків.
 

@@ -5,7 +5,7 @@
 </h1>
 
 [![Build](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml)
-[![Preview](https://img.shields.io/badge/release-0.4.15%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
+[![Preview](https://img.shields.io/badge/release-0.4.16%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-blue)](#platforms)
 [![License](https://img.shields.io/badge/license-MIT-purple)](LICENSE)
 
@@ -19,7 +19,7 @@ MCP Connect is a compact desktop utility for connecting AI clients to HTTPS MCP 
 
 ## 🆕 Current release
 
-[**0.4.15 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.15) introduces a compact single-screen interface, separate VS Code and universal MCP setup, readable JSON previews and connection names in ChatGPT plugins. Profile activation is independent of automatic client choices. Existing profiles, credentials and technical IDs are preserved. See [updates](docs/UPDATES.md) for upgrading and [integration architecture](docs/INTEGRATIONS.md) for the developer contract.
+[**0.4.16 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.16) updates Go to 1.27.5 and `golang.org/x/net` to v0.64.0 for all six builds. Existing profiles, credentials and client registrations are preserved. See [updates](docs/UPDATES.md) for upgrading and [integration architecture](docs/INTEGRATIONS.md) for the developer contract.
 
 <a id="see-it-in-action"></a>
 
