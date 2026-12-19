@@ -91,3 +91,32 @@ func TestManualSetupActionsStayOutsideCodeScroll(t *testing.T) {
 	}
 	test.Tap(close)
 }
+
+func TestActionBarEqualWidths(t *testing.T) {
+	a := test.NewApp()
+	defer a.Quit()
+	a.Settings().SetTheme(&connectTheme{})
+	for _, lang := range []string{"uk", "en"} {
+		label := func(key string) string {
+			if lang == "uk" {
+				return ukLabels[key]
+			}
+			return key
+		}
+		buttons := []fyne.CanvasObject{
+			widget.NewButton(label("Disconnect"), nil),
+			widget.NewButton(label("Delete"), nil),
+			widget.NewButton(label("Test Server"), nil),
+			widget.NewButton(label("Save & Apply"), nil),
+		}
+		bar := actionBar(2, buttons...)
+		for _, width := range []float32{716, 1200} {
+			bar.Resize(fyne.NewSize(width, bar.MinSize().Height))
+			for _, b := range buttons {
+				if b.Size() != buttons[0].Size() || b.Size().Width < b.MinSize().Width || bar.MinSize().Width > width {
+					t.Fatalf("%s: uneven or truncated actions at %v: %v (min %v)", lang, width, b.Size(), b.MinSize())
+				}
+			}
+		}
+	}
+}

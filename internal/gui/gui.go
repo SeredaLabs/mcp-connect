@@ -225,7 +225,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			}
 		}
 		if formDirty() {
-			changes.SetText(guide.text("Unsaved changes · choose Save & Apply.", "Є зміни. Натисніть «Застосувати»."))
+			changes.SetText(guide.text("Unsaved changes · choose Save & Apply.", "Натисніть «Застосувати», щоб зберегти вибір."))
 			if savedProfile != nil && enabled.Checked && ((savedProfile.ChatGPT && !chatgpt.Checked && codex.Checked) || (savedProfile.Codex && !codex.Checked && chatgpt.Checked)) {
 				changes.SetText(guide.text("Save & Apply will replace the other OpenAI setup.", "«Застосувати» замінить попередній спосіб підключення OpenAI."))
 			}
@@ -632,7 +632,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		} else {
 			status.SetText(guide.text("App settings saved", "Налаштування програм збережено"))
 			if !c.ChatGPT && !c.Codex && !c.Claude && !c.ClaudeDesktop {
-				status.SetText(tr("Universal connection ready"))
+				status.SetText(tr("No apps selected"))
 			}
 			feedbackLamp.Set(tr("Applied"), blueTone)
 			if c.Codex && c.ChatGPT {
@@ -641,7 +641,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 				details = guide.text("Restart ChatGPT and enable the plugin in a local chat.", "Перезапустіть ChatGPT та ввімкніть плагін у локальному чаті.")
 			} else {
 				if !c.Codex && !c.Claude && !c.ClaudeDesktop {
-					details = tr("Choose Connect… to set up another local app. Credentials stay in your vault.")
+					details = tr("Select an app and apply changes, or use Connect… for manual setup.")
 				} else {
 					details = guide.text("Restart your apps and open a new chat.", "Перезапустіть програми й відкрийте новий чат.")
 				}
@@ -746,7 +746,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			loading = true
 			defer func() { loading = false }()
 			feedbackLamp.Set(tr("Editing"), blueTone)
-			details = guide.text("Save & Apply to keep your changes or Cancel edit to discard them.", "Натисніть «Застосувати» для збереження або «Скасувати зміни» для скасування.")
+			details = guide.text("Save & Apply to keep your changes or Cancel edit to discard them.", "Натисніть «Застосувати» або «Скасувати зміни».")
 			authMethod.SetSelected(authLabels[core.AuthMode(cred.AuthType)])
 			apiHeader.SetSelected(headerLabel(cred.AuthHeader))
 			login.SetText(cred.Login)
@@ -892,8 +892,11 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		}
 		settings.Instructions = hints[key] + "\n\n" + settings.Instructions
 		settings.OpenOnShow = false
+		if key == "claude-desktop" && settings.URL != nil {
+			settings.ActionLabel = guide.text("Open Claude", "Відкрити Claude")
+		}
 		if settings.Direct {
-			settings.ActionLabel = guide.text("Open settings", "Відкрити налаштування")
+			settings.ActionLabel = guide.text("Open settings", "Налаштування")
 		}
 		showClientSettings(a, w, settings)
 	}
@@ -1064,8 +1067,8 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		container.NewThemeOverride(feedbackLamp, footerTheme),
 		container.NewThemeOverride(feedbackHeading, copyTheme),
 		container.NewThemeOverride(detailSummary, copyTheme),
-		container.NewThemeOverride(container.NewHBox(history, viewDetails), footerTheme))
-	footer := container.New(layout.NewCustomPaddedLayout(0, 8, 8, 8), container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save)))
+		container.NewThemeOverride(container.NewGridWithColumns(2, history, viewDetails), footerTheme))
+	footer := container.New(layout.NewCustomPaddedLayout(0, 8, 8, 8), actionBar(2, disconnect, remove, test, save))
 	right := container.NewBorder(header, footer, nil, nil, feedback)
 
 	brand := canvas.NewText("MCP Connect", ink)
@@ -1229,7 +1232,9 @@ func (*connectTheme) Color(n fyne.ThemeColorName, v fyne.ThemeVariant) color.Col
 		return color.NRGBA{235, 240, 248, 255}
 	case theme.ColorNameInputBackground:
 		return color.NRGBA{248, 250, 253, 255}
-	case theme.ColorNameInputBorder, theme.ColorNameSeparator:
+	case theme.ColorNameInputBorder:
+		return color.NRGBA{124, 139, 160, 255}
+	case theme.ColorNameSeparator:
 		return color.NRGBA{222, 229, 239, 255}
 	case theme.ColorNameSelection:
 		return color.NRGBA{220, 231, 255, 255}

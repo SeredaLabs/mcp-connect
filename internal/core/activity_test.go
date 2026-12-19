@@ -58,6 +58,22 @@ func TestConcurrentActivityPrivacyAndLifecycle(t *testing.T) {
 		t.Fatal("logs retained")
 	}
 }
+func TestActivityEqualTimestampsNewestFirst(t *testing.T) {
+	s := &Store{Dir: t.TempDir()}
+	c := Connection{ID: NewID()}
+	a := s.startActivity(c, "manual")
+	defer a.close(nil)
+	at := time.Now().UTC()
+	a.mu.Lock()
+	a.log.Events = []Event{{At: at, Action: "Tool list received"}, {At: at, Action: "Tool call", Tool: "echo"}}
+	a.dirty = true
+	a.mu.Unlock()
+	a.flush(false)
+	if h := s.Activity(c).History; len(h) != 2 || h[0].Tool != "echo" || h[1].Action != "Tool list received" {
+		t.Fatal(h)
+	}
+}
+
 func TestActivityHistoryBound(t *testing.T) {
 	s := &Store{Dir: t.TempDir()}
 	c := Connection{ID: NewID()}

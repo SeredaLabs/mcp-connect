@@ -185,7 +185,9 @@ func (s *Store) readActivity(c Connection, prune bool) Activity {
 				out.Live[log.Client] = log.State
 			}
 		}
-		for _, e := range log.Events {
+		// A coarse system clock can give consecutive replies the same timestamp.
+		// Feed newest first so stable sorting preserves their session order.
+		for _, e := range slices.Backward(log.Events) {
 			out.History = append(out.History, ActivityRow{log.Client, e})
 		}
 	}
@@ -195,7 +197,7 @@ func (s *Store) readActivity(c Connection, prune bool) Activity {
 			_ = os.Remove(file.path)
 		}
 	}
-	slices.SortFunc(out.History, func(a, b ActivityRow) int { return b.At.Compare(a.At) })
+	slices.SortStableFunc(out.History, func(a, b ActivityRow) int { return b.At.Compare(a.At) })
 	if len(out.History) > 100 {
 		out.History = out.History[:100]
 	}

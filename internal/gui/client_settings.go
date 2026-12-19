@@ -17,7 +17,7 @@ import (
 // Render adapter-provided guidance without knowing client registration details.
 func showClientSettings(a fyne.App, w fyne.Window, settings core.ClientSettings) {
 	configPath := settings.ConfigPath
-	openConfig := widget.NewButtonWithIcon(tr("Configuration file"), theme.DocumentIcon(), func() {
+	openConfig := widget.NewButtonWithIcon(systemGuidance().text("Open file", "Відкрити файл"), theme.DocumentIcon(), func() {
 		info, err := os.Stat(configPath)
 		if os.IsNotExist(err) {
 			dialog.ShowInformation(tr("Configuration file"), tr("No configuration file yet. Select this app and use Save & Apply first."), w)

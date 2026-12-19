@@ -16,7 +16,7 @@ func (g guidance) activityText(key string) string {
 			core.Connected: "Підключено", core.Loaded: "Список отримано", core.Attention: "Потрібна увага",
 			"Session connected": "Сесію відкрито", "Session ended": "Сесію завершено", "Session lost": "Зв’язок втрачено", "Handshake failed": "Помилка підключення",
 			"Tool list failed": "Помилка отримання списку", "Tool list changed": "Список інструментів змінено", "Tool list page received": "Отримано частину списку", "Tool list received": "Список інструментів отримано", "Tool call": "Виклик інструмента",
-			"Configured": "Налаштовано", "Not selected": "Не вибрано", "App not found": "Не знайдено", "Setup failed": "Помилка", "Pending": "Очікує змін", "Disabled": "Вимкнено",
+			"Configured": "Налаштовано", "Not selected": "Не вибрано", "App not found": "Не знайдено", "Setup failed": "Помилка", "Pending": "Є зміни", "Disabled": "Вимкнено",
 			"Server not checked": "Не перевірено", "Check failed": "Помилка", "Profile disabled": "Вимкнено",
 		}[key]; uk != "" {
 			return uk
@@ -124,11 +124,11 @@ func diagnostics(g guidance, rows []diagnosticRow, server string, act core.Activ
 		h := widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 		block := container.NewVBox(container.NewBorder(nil, nil, nil, newIndicator(value, tone), h), l)
 		if len(actions) > 0 {
-			block.Add(container.NewHBox(actions...))
+			block.Add(actionBar(0, actions...))
 		}
 		box.Add(panel(block, 8))
 	}
-	hint := g.text("Use Test Server to check access and list tools.", "Натисніть «Перевірити сервер», щоб перевірити доступ і список інструментів.")
+	hint := g.text("Use Test Server to check access and list tools.", "Натисніть «Перевірити», щоб перевірити доступ і список інструментів.")
 	tone := neutralTone
 	if strings.HasPrefix(server, "Verified") || strings.HasPrefix(server, "Перевірено") {
 		tone = greenTone
@@ -157,7 +157,7 @@ func diagnostics(g guidance, rows []diagnosticRow, server string, act core.Activ
 		}
 		var buttons []fyne.CanvasObject
 		if r.value == "Configured" || g.activityHint(r.value) != "" {
-			buttons = append(buttons, widget.NewButton(g.text("App settings", "Налаштування програми"), func() { settings(r.key) }))
+			buttons = append(buttons, widget.NewButton(g.text("App settings", "Налаштування"), func() { settings(r.key) }))
 			if r.legacy && upgrade != nil {
 				buttons = append(buttons, widget.NewButton(g.text("Enable live status", "Увімкнути статуси"), func() { upgrade(r.key) }))
 			}
