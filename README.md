@@ -23,15 +23,11 @@ MCP Connect is a compact desktop utility for connecting AI clients to HTTPS MCP 
 
 <a id="see-it-in-action"></a>
 
-## 🎬 See it in action
+## MCP Connect 0.4.17
 
-![MCP Connect — connection profile, three authentication methods and AI client selection](assets/demo/mcp-connect-preview.gif)
+![Saved demo profile with Claude Desktop configured](assets/demo/mcp-connect-0.4.17.png)
 
-Connection profiles → login & password / Bearer token / API key → AI client selection. The GIF loops automatically; server addresses and credential fields are blurred. Demonstration data only, without a live server connection.
-
-The demo was recorded with version 0.4.4. The current interface has an updated icon, separate **About MCP Connect** and **How to connect** dialogs, per-client Retry, aligned registration badges and hints on hover.
-
-[▶ Watch or download the full MP4 demo](assets/demo/mcp-connect-demo.mp4)
+Here, **Configured** means the local Claude Desktop entry is in place. **Server not checked** means the server still needs a separate check. Choose **Test Server**, then **Details** to see the available tools.
 
 <a id="why-mcp-connect"></a>
 
@@ -47,8 +43,6 @@ The demo was recorded with version 0.4.4. The current interface has an updated i
 
 ## 🔌 Get connected
 
-> **Compact overview:** one screen without vertical scrolling at 960×740, with credentials collapsed on saved profiles until you choose **Edit credentials** or change the server URL, separate **VS Code** and **Other MCP apps** cards, and fixed bottom actions. There are no separate editing screens or authorization dialogs. The default window is 1020×740, sized to fit the form and all app cards. **Enabled** controls the profile independently of automatic client choices; no selected apps is a valid active profile. **Connect…** copies the executable and `serve <profile-ID>` arguments without credentials. **Get config** offers native Copilot and deprecated Local compatibility formats for VS Code. Save changes before exporting. **Test Server** and **Details** retain their existing check/diagnostic behavior.
-
 1. Open [Download MCP Connect](https://seredalabs.github.io/mcp-connect/). It detects your OS and selects the installer when processor information is available; otherwise choose your processor. Portable archives and all packages remain available.
 2. Install it and open **MCP Connect** from Applications or your application menu. For a portable archive, extract it to a permanent location first.
 3. Enter a connection name and the final **HTTPS MCP endpoint**.
@@ -56,7 +50,11 @@ The demo was recorded with version 0.4.4. The current interface has an updated i
 5. Select your installed clients, then **Test Server** and **Save & Apply**.
 6. Restart the clients and start a new chat.
 
-**Test Server** checks the MCP handshake and lists tools without invoking business tools. Click a client status badge to open its settings or setup guidance. **How to connect** beside **Connect your apps** opens the connection guide. Hover over a client or authentication mode for a contextual hint about scope, next steps and credentials. The **ⓘ** button beside the app name opens **About MCP Connect**, with the version, author, documentation and app-maintenance guidance.
+**If the server is unreachable.** For an internal server, connect to your company VPN if required. Check the HTTPS address and run **Test Server** again. This lists tools without executing business operations. For HTTP 401, check your credentials. For HTTP 403, ask your administrator to check access permissions.
+
+**Saved profiles.** Credentials stay hidden until you choose **Edit credentials** or change the address. Select **How to connect** or hover over a status for guidance. The **ⓘ** button opens **About MCP Connect**.
+
+**Manual setup.** Save the profile with **Enabled** checked. For VS Code, choose **Get config** and select Copilot or the legacy Local format. For another app, choose **Connect…** and copy the command and arguments without secrets. You can leave all automatic app checkboxes clear.
 
 <a id="supported-clients"></a>
 
