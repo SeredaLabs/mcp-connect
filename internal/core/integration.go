@@ -72,7 +72,10 @@ func (i *Integrator) Read(client, id string) (Registration, bool, error) {
 	return a.Read(id)
 }
 func owned(r Registration, id string) bool {
-	return len(r.Args) == 2 && r.Args[0] == "serve" && r.Args[1] == id && filepath.IsAbs(r.Command)
+	return (len(r.Args) == 2 || (len(r.Args) == 3 && ValidRoute(r.Args[2]))) && r.Args[0] == "serve" && r.Args[1] == id && filepath.IsAbs(r.Command)
+}
+func ownedBy(r Registration, id, route string) bool {
+	return owned(r, id) && (len(r.Args) == 2 || r.Args[2] == route)
 }
 func (i *Integrator) Set(ctx context.Context, client, id string, on bool) error {
 	return i.set(ctx, client, RegistrationRequest{ID: id, Name: i.DisplayName, Executable: i.Executable, Enabled: on})

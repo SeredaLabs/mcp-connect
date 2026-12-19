@@ -47,7 +47,7 @@ func readPluginMCP(path, id string) (string, Registration, bool, error) {
 		return "", Registration{}, false, errors.New("Local plugin has unexpected MCP entries")
 	}
 	for name, r := range doc.Servers {
-		if !owned(Registration(r), id) {
+		if !ownedBy(Registration(r), id, chatGPTClientID) {
 			return name, Registration(r), true, errors.New("Name conflict — external plugin server")
 		}
 		return name, Registration(r), true, nil
@@ -206,7 +206,7 @@ func (adapter *ChatGPTAdapter) Set(ctx context.Context, request RegistrationRequ
 	if e = write(filepath.Join("plugins", id, ".codex-plugin", "plugin.json"), manifest); e != nil {
 		return e
 	}
-	if e = write(filepath.Join("plugins", id, ".mcp.json"), map[string]any{"mcpServers": map[string]pluginRegistration{chatGPTServerName(request.Name): {Command: request.Executable, Args: []string{"serve", id}}}}); e != nil {
+	if e = write(filepath.Join("plugins", id, ".mcp.json"), map[string]any{"mcpServers": map[string]pluginRegistration{chatGPTServerName(request.Name): {Command: request.Executable, Args: []string{"serve", id, "chatgpt"}}}}); e != nil {
 		return e
 	}
 	marketplace := map[string]any{"name": pluginMarket(id), "interface": map[string]string{"displayName": "MCP Connect"}, "plugins": []any{map[string]any{"name": id, "source": map[string]string{"source": "local", "path": "./plugins/" + id}, "policy": map[string]string{"installation": "AVAILABLE", "authentication": "ON_INSTALL"}, "category": "Productivity"}}}
@@ -233,7 +233,7 @@ func (adapter *ChatGPTAdapter) Set(ctx context.Context, request RegistrationRequ
 	}
 	r, ok, e := i.Read(id)
 	name, _, _, nameErr := readPluginMCP(filepath.Join(receipt.InstalledPath, ".mcp.json"), id)
-	if e != nil || !ok || nameErr != nil || name != chatGPTServerName(request.Name) || !samePath(r.Command, request.Executable) || (r.Enabled != nil && !*r.Enabled) {
+	if e != nil || !ok || len(r.Args) != 3 || nameErr != nil || name != chatGPTServerName(request.Name) || !samePath(r.Command, request.Executable) || (r.Enabled != nil && !*r.Enabled) {
 		return errors.New("Local ChatGPT plugin verification failed")
 	}
 	return nil

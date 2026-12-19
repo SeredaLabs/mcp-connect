@@ -37,10 +37,10 @@ func codexContractFixture(t *testing.T) *adapterContractFixture {
 		}
 		switch args[1] {
 		case "add":
-			if len(args) != 7 || !reflect.DeepEqual(args[:4], []string{"mcp", "add", id, "--"}) || args[5] != "serve" || args[6] != id {
+			if (len(args) != 7 && len(args) != 8) || !reflect.DeepEqual(args[:4], []string{"mcp", "add", id, "--"}) || args[5] != "serve" || args[6] != id {
 				return errors.New("unexpected Codex argv")
 			}
-			seed(Registration{Command: args[4], Args: []string{"serve", id}})
+			seed(Registration{Command: args[4], Args: args[5:]})
 		case "remove":
 			if !reflect.DeepEqual(args, []string{"mcp", "remove", id}) {
 				return errors.New("unexpected remove")

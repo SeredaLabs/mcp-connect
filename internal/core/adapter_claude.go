@@ -86,8 +86,8 @@ func (adapter *ClaudeAdapter) Set(ctx context.Context, request RegistrationReque
 		return nil
 	}
 	remove := func() error { return run("mcp", "remove", "--scope", "user", id) }
-	add := func(command string) error {
-		return run("mcp", "add", "--scope", "user", "--transport", "stdio", id, "--", command, "serve", id)
+	add := func(command string, args ...string) error {
+		return run(append([]string{"mcp", "add", "--scope", "user", "--transport", "stdio", id, "--", command}, args...)...)
 	}
 	if !on {
 		if e = remove(); e != nil {
@@ -99,9 +99,9 @@ func (adapter *ClaudeAdapter) Set(ctx context.Context, request RegistrationReque
 				return e
 			}
 		}
-		if e = add(request.Executable); e != nil {
+		if e = add(request.Executable, "serve", id, client); e != nil {
 			if exists {
-				_ = add(old.Command)
+				_ = add(old.Command, old.Args...)
 			}
 			return e
 		}

@@ -52,7 +52,7 @@ func (t *authTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 		if r.Context().Err() != nil {
 			return nil, r.Context().Err()
 		}
-		return nil, errors.New("Network or TLS connection failed")
+		return nil, SafeError(e)
 	}
 	if resp.StatusCode == 401 || resp.StatusCode == 403 {
 		resp.Body.Close()
@@ -115,16 +115,16 @@ func SafeError(e error) error {
 	if e == nil {
 		return nil
 	}
-	if errors.Is(e, ErrPermission) || strings.Contains(e.Error(), ErrPermission.Error()) {
-		return ErrPermission
-	}
-	if errors.Is(e, ErrAuth) || strings.Contains(e.Error(), ErrAuth.Error()) {
+	key := ConnectionIssue(e)
+	switch key {
+	case "auth":
 		return ErrAuth
+	case "permission":
+		return ErrPermission
+	case "":
+		return connectionIssue("transport")
 	}
-	if errors.Is(e, context.DeadlineExceeded) {
-		return errors.New("Request timed out; its outcome may be unknown. It was not replayed")
-	}
-	return errors.New("MCP connection failed: check the HTTPS endpoint, server availability and transport compatibility. The request was not replayed")
+	return connectionIssue(key)
 }
 
 type ProbeResult struct {
@@ -199,13 +199,25 @@ func probeSDK(ctx context.Context, endpoint string, cred Credentials) (ProbeResu
 }
 
 type pendingCall struct {
-	cancel context.CancelFunc
-	timer  *time.Timer
+	method, tool, issue string
+	cancel              context.CancelFunc
+	timer               *time.Timer
 }
 
 // Bridge forwards JSON-RPC without rebuilding the tool/resource/prompt schemas.
 // SDK handles POST JSON/SSE, session IDs and DELETE. No tools/call is replayed.
 func Bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCloser, out io.WriteCloser) error {
+	return bridge(ctx, endpoint, cred, in, out, nil)
+}
+
+func (s *Store) Serve(ctx context.Context, c Connection, route string, cred Credentials, in io.ReadCloser, out io.WriteCloser) error {
+	a := s.startActivity(c, route)
+	err := bridge(ctx, c.URL, cred, in, out, a)
+	a.close(err)
+	return err
+}
+
+func bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCloser, out io.WriteCloser, a *recorder) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	h, auth := newHTTP(endpoint, cred)
@@ -223,8 +235,9 @@ func Bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCl
 	var mu sync.Mutex
 	pending := map[jsonrpc.ID]pendingCall{}
 	var sseOnce sync.Once
+	var handshake atomic.Bool
 	done := make(chan error, 3)
-	finish := func(id jsonrpc.ID) bool {
+	finish := func(id jsonrpc.ID) (pendingCall, bool) {
 		mu.Lock()
 		defer mu.Unlock()
 		p, ok := pending[id]
@@ -233,14 +246,17 @@ func Bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCl
 			p.timer.Stop()
 			p.cancel()
 		}
-		return ok
+		return p, ok
 	}
 	failCall := func(id jsonrpc.ID, err error) {
-		if finish(id) {
+		if p, ok := finish(id); ok {
+			p.issue = ConnectionIssue(err)
+			a.response(p, nil, true)
 			_ = local.Write(ctx, &jsonrpc.Response{ID: id, Error: &jsonrpc.Error{Code: -32000, Message: SafeError(err).Error()}})
 		}
 	}
 	remote.onReset = func() {
+		a.record(Event{Action: "Session lost", Failed: true}, Attention)
 		mu.Lock()
 		ids := make([]jsonrpc.ID, 0, len(pending))
 		for id := range pending {
@@ -266,14 +282,20 @@ func Bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCl
 				done <- SafeError(e)
 				return
 			}
-			if r, ok := msg.(*jsonrpc.Response); ok {
-				if !finish(r.ID) {
+			var call pendingCall
+			response, ok := msg.(*jsonrpc.Response)
+			if ok {
+				r := response
+				var found bool
+				call, found = finish(r.ID)
+				if !found {
 					continue
 				}
 				var init struct {
 					ProtocolVersion string `json:"protocolVersion"`
 				}
-				if json.Unmarshal(r.Result, &init) == nil && init.ProtocolVersion != "" {
+				if call.method == "initialize" && r.Error == nil && json.Unmarshal(r.Result, &init) == nil && init.ProtocolVersion != "" {
+					handshake.Store(true)
 					auth.version.Store(init.ProtocolVersion)
 				}
 			}
@@ -281,6 +303,13 @@ func Bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCl
 				done <- e
 				return
 			}
+			if ok {
+				a.response(call, response.Result, response.Error != nil)
+			}
+			if req, ok := msg.(*jsonrpc.Request); ok && req.Method == "notifications/tools/list_changed" {
+				a.record(Event{Action: "Tool list changed"}, Connected)
+			}
+
 		}
 	}()
 	go func() {
@@ -305,7 +334,13 @@ func Bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCl
 					return
 				}
 				id := r.ID
-				p := pendingCall{cancel: callCancel}
+				p := pendingCall{cancel: callCancel, method: r.Method}
+				if r.Method == "tools/call" {
+					var params struct{ Name string }
+					if json.Unmarshal(r.Params, &params) == nil && safeTool.MatchString(params.Name) {
+						p.tool = params.Name
+					}
+				}
 				p.timer = time.AfterFunc(60*time.Second, func() { failCall(id, context.DeadlineExceeded) })
 				pending[id] = p
 				mu.Unlock()
@@ -331,9 +366,12 @@ func Bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCl
 				return
 			}
 			if ok && r.Method == "notifications/initialized" {
+				if handshake.Load() {
+					a.record(Event{Action: "Session connected"}, Connected)
+				}
 				sseOnce.Do(func() {
 					go func() {
-						if e := listenSSECurrent(ctx, h, endpoint, remote.SessionID, local); e != nil {
+						if e := listenSSECurrent(ctx, h, endpoint, remote.SessionID, local, a); e != nil {
 							done <- SafeError(e)
 						}
 					}()
@@ -352,7 +390,7 @@ func Bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCl
 
 // Standalone SSE is optional. A 405 is the normal response of the 1C backend.
 // Reconnect uses Last-Event-ID and never replays a POST or tool call.
-func listenSSECurrent(ctx context.Context, h *http.Client, endpoint string, sessionID func() string, local mcp.Connection) error {
+func listenSSECurrent(ctx context.Context, h *http.Client, endpoint string, sessionID func() string, local mcp.Connection, a *recorder) error {
 	last := ""
 	lastSession := ""
 	for attempt := 0; attempt < 4; attempt++ {
@@ -398,7 +436,7 @@ func listenSSECurrent(ctx context.Context, h *http.Client, endpoint string, sess
 			resp.Body.Close()
 			return errors.New("Unexpected standalone SSE response")
 		}
-		e = readEvents(ctx, resp.Body, local, &last)
+		e = readEvents(ctx, resp.Body, local, &last, a)
 		resp.Body.Close()
 		if ctx.Err() != nil {
 			return nil
@@ -409,7 +447,7 @@ func listenSSECurrent(ctx context.Context, h *http.Client, endpoint string, sess
 	}
 	return errors.New("SSE reconnection attempts exhausted")
 }
-func readEvents(ctx context.Context, r io.Reader, local mcp.Connection, last *string) error {
+func readEvents(ctx context.Context, r io.Reader, local mcp.Connection, last *string, a *recorder) error {
 	s := bufio.NewScanner(r)
 	s.Buffer(make([]byte, 4096), MaxMessage)
 	data := ""
@@ -427,6 +465,9 @@ func readEvents(ctx context.Context, r io.Reader, local mcp.Connection, last *st
 				}
 				if e = local.Write(ctx, msg); e != nil {
 					return e
+				}
+				if req, ok := msg.(*jsonrpc.Request); ok && req.Method == "notifications/tools/list_changed" {
+					a.record(Event{Action: "Tool list changed"}, Connected)
 				}
 			}
 			data = ""

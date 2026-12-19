@@ -14,6 +14,7 @@ import (
 	"github.com/SeredaLabs/mcp-connect/assets"
 	"github.com/SeredaLabs/mcp-connect/internal/core"
 	"image/color"
+	"maps"
 	"net/url"
 	"strings"
 	"time"
@@ -25,12 +26,15 @@ func Run(store *core.Store) error {
 		return err
 	}
 	a := app.NewWithID("eu.onecmcp.connect")
-	w := newWindow(a, store, integrator)
+	w := makeWindow(a, store, integrator, true)
 	w.ShowAndRun()
 	return nil
 }
 
 func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.Window {
+	return makeWindow(a, store, integrator, false)
+}
+func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, monitor bool) fyne.Window {
 	brandIcon := fyne.NewStaticResource("mcp-connect.png", assets.Icon)
 	a.SetIcon(brandIcon)
 	a.Settings().SetTheme(&connectTheme{})
@@ -166,6 +170,10 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			overview.refresh(savedProfile, formDirty(), busy)
 		}
 	}
+	var activity core.Activity
+	var observed core.Connection
+	var showDetails func(string, int)
+	diagnosticRows := map[string]diagnosticRow{}
 	refreshStatus := func() {
 		chosen := chosenClients()
 		for _, key := range core.ClientIDs {
@@ -181,7 +189,17 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			}
 			value, tone := clientStatus(state, enabled.Checked, chosen[key], pending, hasResult && result.Err != nil, available)
 			hints[key] = guide.status(key, value, chosen[key] && enabled.Checked, state, result.Err)
-			clientLabels[key].Set(value, tone)
+			if savedProfile != nil && observed.ID == selected && observed.URL == endpoint.Text && !credentialsChanged && !state.Legacy {
+				value, tone = liveStatus(value, tone, activity.Live[key])
+			}
+			if text := guide.activityHint(value); text != "" {
+				hints[key] = text
+			}
+			if value == "Configured" && state.Legacy {
+				hints[key] = guide.text("Older entry. Choose Enable live status here, then restart the app. Existing sessions appear under Manual or legacy.", "Старий запис. Натисніть «Увімкнути статуси» й перезапустіть програму. Старі сесії позначено «Вручну або старий запис».")
+			}
+			diagnosticRows[key] = diagnosticRow{key, value, hints[key], tone, state.Legacy}
+			clientLabels[key].Set(guide.activityText(value), tone)
 			if retry := retryButtons[key]; retry != nil {
 				if hasResult && result.Err != nil && !formDirty() {
 					label := "Failed · Retry"
@@ -509,10 +527,17 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 				}
 				refreshServerLamp()
 				if e != nil {
-					status.SetText("Action incomplete")
-					feedbackLamp.Set("Needs attention", redTone)
-					setDetails(e.Error())
-					dialog.ShowError(e, w)
+					status.SetText(guide.text("Action incomplete", "Дію не завершено"))
+					feedbackLamp.Set(guide.activityText(core.Attention), redTone)
+					message := e.Error()
+					if kind == "test" || kind == "connect" {
+						if localized := core.IssueMessage(core.ConnectionIssue(e), guide.uk); localized != "" {
+							message = localized
+							status.SetText(guide.text("Server check failed", "Помилка перевірки сервера"))
+						}
+					}
+					setDetails(message)
+					dialog.ShowError(fmt.Errorf("%s", message), w)
 				} else {
 					status.SetText(s)
 					tone, label := blueTone, "Updated"
@@ -858,28 +883,31 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		}
 		showClientSettings(a, w, settings)
 	}
+	applyClient := func(key string, upgrade bool) {
+		if busy || formDirty() {
+			return
+		}
+		c, err := store.Find(selected)
+		if err != nil {
+			dialog.ShowError(err, w)
+			return
+		}
+		var report core.ApplyReport
+		work("apply", func() (string, string, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			defer cancel()
+			keys := []string{key}
+			if first, old := c.OpenAIChoice(); !upgrade && first == key && integrator.Inspect(old, c.ID).Registered {
+				keys = append(keys, old)
+			}
+			report = integrator.Apply(ctx, c, keys...)
+			return "Client settings applied", "", nil
+		}, func() { showReport(c, report) })
+	}
 	clientRow := func(check *hintCheck, key string) fyne.CanvasObject {
 		clientLabels[key].label.Truncation = fyne.TextTruncateEllipsis
 		retry := newIndicatorAction(newIndicator("Retry", redTone), func() {
-			if busy || formDirty() {
-				return
-			}
-			c, err := store.Find(selected)
-			if err != nil {
-				dialog.ShowError(err, w)
-				return
-			}
-			var report core.ApplyReport
-			work("apply", func() (string, string, error) {
-				ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-				defer cancel()
-				keys := []string{key}
-				if first, old := c.OpenAIChoice(); first == key && integrator.Inspect(old, c.ID).Registered {
-					keys = append(keys, old)
-				}
-				report = integrator.Apply(ctx, c, keys...)
-				return "Client settings applied", "", nil
-			}, func() { showReport(c, report) })
+			applyClient(key, false)
 		})
 		retry.indicator.label.Truncation = fyne.TextTruncateEllipsis
 		retry.hint.text = func() string {
@@ -891,12 +919,13 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			if busy {
 				return
 			}
-			if clientLabels[key].label.Text == "Configured" {
-				openClientSettings(key)
+			value := diagnosticRows[key].value
+			if value == "Configured" || guide.activityHint(value) != "" {
+				showDetails(key, 0)
 				return
 			}
 			detailSummary.SetText(hints[key])
-			if clientLabels[key].label.Text == "Setup failed" {
+			if value == "Setup failed" {
 				dialog.ShowInformation(core.ClientName(key), hints[key], w)
 			}
 		})
@@ -977,7 +1006,16 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 	})
 	connectionHelp.Importance = widget.LowImportance
 	clientsHeader := container.NewBorder(nil, nil, clientsTitle, connectionHelp)
-	viewDetails := widget.NewButton("Details", func() {
+	showDetails = func(key string, tab int) {
+		if busy {
+			return
+		}
+		activity = core.Activity{}
+		if savedProfile != nil {
+			observed = *savedProfile
+			activity = store.Activity(observed)
+		}
+		refreshStatus()
 		detail := fullDetails
 		if verified != nil {
 			detail = verificationNote
@@ -986,10 +1024,21 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			detail = details + "\n\n" + detail
 		}
 		content := connectionDetailsContent(status.Text, detail, verified, checkedAt)
-		popup := newAppDialog("Connection details", content, w)
-		popup.Resize(fyne.NewSize(620, 500))
-		popup.Show()
-	})
+		var rows []diagnosticRow
+		for _, id := range core.ClientIDs {
+			if id == key || (key == "" && diagnosticRows[id].value != "Not selected") {
+				rows = append(rows, diagnosticRows[id])
+			}
+		}
+		var upgrade func(string)
+		if !formDirty() && savedProfile != nil {
+			upgrade = func(id string) { applyClient(id, true) }
+		}
+		showActivityDialog(w, guide, key, rows, serverLamp.label.Text, activity, content, tab, openClientSettings, upgrade, func(i int) { showDetails(key, i) })
+	}
+	viewDetails := widget.NewButton(guide.text("Details", "Деталі"), func() { showDetails("", 0) })
+	history := widget.NewButton(guide.text("Activity", "Історія"), func() { showDetails("", 1) })
+	history.Importance = widget.LowImportance
 	viewDetails.Importance = widget.LowImportance
 	footerTheme := &headerActionTheme{Theme: a.Settings().Theme()}
 	copyTheme := &statusTextTheme{Theme: a.Settings().Theme()}
@@ -1001,7 +1050,7 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 		container.NewThemeOverride(feedbackLamp, footerTheme),
 		container.NewThemeOverride(feedbackHeading, copyTheme),
 		container.NewThemeOverride(detailSummary, copyTheme),
-		container.NewThemeOverride(viewDetails, footerTheme))
+		container.NewThemeOverride(container.NewHBox(history, viewDetails), footerTheme))
 	footer := container.New(layout.NewCustomPaddedLayout(0, 8, 8, 8), container.NewBorder(nil, nil, container.NewHBox(disconnect, remove), container.NewHBox(test, save)))
 	right := container.NewBorder(header, footer, nil, nil, feedback)
 
@@ -1083,7 +1132,47 @@ func newWindow(a fyne.App, store *core.Store, integrator *core.Integrator) fyne.
 			w.Close()
 		})
 	})
+	stop := make(chan struct{})
+	if monitor {
+		go func() {
+			tick := time.NewTicker(2 * time.Second)
+			defer tick.Stop()
+			for {
+				select {
+				case <-stop:
+					return
+				case <-tick.C:
+				}
+				var target core.Connection
+				fyne.DoAndWait(func() {
+					if !busy && savedProfile != nil {
+						target = *savedProfile
+					}
+				})
+				if target.ID == "" {
+					continue
+				}
+				snapshot := store.Activity(target)
+				fyne.DoAndWait(func() {
+					select {
+					case <-stop:
+						return
+					default:
+					}
+					if busy || savedProfile == nil || *savedProfile != target {
+						return
+					}
+					changed := target != observed || !maps.Equal(activity.Live, snapshot.Live)
+					observed, activity = target, snapshot
+					if changed {
+						refreshStatus()
+					}
+				})
+			}
+		}()
+	}
 	w.SetOnClosed(func() {
+		close(stop)
 		for _, key := range core.ClientIDs {
 			clientActions[key].hint.leave()
 			retryButtons[key].hint.leave()

@@ -69,7 +69,7 @@ func (i *ClaudeDesktopAdapter) setDesktop(id string, on bool, executable string)
 	}
 	if raw, exists := servers[id]; exists {
 		var r desktopRegistration
-		if json.Unmarshal(raw, &r) != nil || !owned(Registration(r), id) {
+		if json.Unmarshal(raw, &r) != nil || !ownedBy(Registration(r), id, "claude-desktop") {
 			return errors.New("Refusing to modify an external Claude Desktop MCP entry")
 		}
 	}
@@ -77,7 +77,7 @@ func (i *ClaudeDesktopAdapter) setDesktop(id string, on bool, executable string)
 		if !filepath.IsAbs(executable) {
 			return errors.New("Application path must be absolute")
 		}
-		b, _ := json.Marshal(desktopRegistration{Command: executable, Args: []string{"serve", id}})
+		b, _ := json.Marshal(desktopRegistration{Command: executable, Args: []string{"serve", id, "claude-desktop"}})
 		servers[id] = b
 	} else {
 		delete(servers, id)
@@ -104,7 +104,7 @@ func (i *ClaudeDesktopAdapter) setDesktop(id string, on bool, executable string)
 	if e != nil {
 		return e
 	}
-	if on && (!exists || !owned(r, id) || !samePath(r.Command, executable)) {
+	if on && (!exists || !ownedBy(r, id, "claude-desktop") || len(r.Args) != 3 || !samePath(r.Command, executable)) {
 		return errors.New("Claude Desktop registration verification failed")
 	}
 	if !on && exists {
@@ -165,13 +165,13 @@ func (adapter *ClaudeDesktopAdapter) Set(ctx context.Context, r RegistrationRequ
 	if err != nil {
 		return err
 	}
-	if exists && !owned(old, r.ID) {
+	if exists && !ownedBy(old, r.ID, adapter.ID()) {
 		return errors.New("Refusing to modify an external MCP entry")
 	}
 	if !r.Enabled && !exists {
 		return nil
 	}
-	if r.Enabled && exists && old.Command == r.Executable && (old.Enabled == nil || *old.Enabled) {
+	if r.Enabled && exists && (!r.UpgradeRoute || len(old.Args) == 3 && old.Args[2] == adapter.ID()) && old.Command == r.Executable && (old.Enabled == nil || *old.Enabled) {
 		return nil
 	}
 	if r.Enabled && adapter.host.find(adapter) == "" {

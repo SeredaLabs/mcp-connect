@@ -20,6 +20,7 @@ type ClientAdapter interface {
 
 // RegistrationRequest carries application intent, independent of vendor formats.
 type RegistrationRequest struct {
+	UpgradeRoute         bool
 	ID, Name, Executable string
 	Enabled              bool
 }
@@ -82,10 +83,10 @@ func registrationPreflight(a ClientAdapter, request RegistrationRequest) (Regist
 	if err != nil {
 		return old, exists, false, err
 	}
-	if exists && !owned(old, request.ID) {
+	if exists && !ownedBy(old, request.ID, a.ID()) {
 		return old, exists, false, errors.New("Refusing to modify an external MCP entry")
 	}
-	done := (!request.Enabled && !exists) || (request.Enabled && exists && samePath(old.Command, request.Executable) && (old.Enabled == nil || *old.Enabled))
+	done := (!request.Enabled && !exists) || (request.Enabled && exists && (!request.UpgradeRoute || len(old.Args) == 3 && old.Args[2] == a.ID()) && samePath(old.Command, request.Executable) && (old.Enabled == nil || *old.Enabled))
 	return old, exists, done, nil
 }
 func verifyRegistration(a ClientAdapter, request RegistrationRequest) error {
@@ -93,7 +94,7 @@ func verifyRegistration(a ClientAdapter, request RegistrationRequest) error {
 	if err != nil {
 		return err
 	}
-	if request.Enabled && (!exists || !owned(r, request.ID) || !samePath(r.Command, request.Executable) || (r.Enabled != nil && !*r.Enabled)) {
+	if request.Enabled && (!exists || !ownedBy(r, request.ID, a.ID()) || (request.UpgradeRoute && len(r.Args) != 3) || !samePath(r.Command, request.Executable) || (r.Enabled != nil && !*r.Enabled)) {
 		return errors.New(a.ID() + " registration verification failed")
 	}
 	if !request.Enabled && exists {

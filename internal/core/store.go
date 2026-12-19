@@ -144,6 +144,9 @@ func AtomicWrite(path string, b []byte) error {
 	if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
 		return e
 	}
+	return replaceFile(path, b)
+}
+func replaceFile(path string, b []byte) error {
 	f, e := os.CreateTemp(filepath.Dir(path), ".connect-*")
 	if e != nil {
 		return e
@@ -219,7 +222,13 @@ func (s *Store) Remove(id string) error {
 			out = append(out, c)
 		}
 	}
-	return s.Write(out)
+	if err := s.Write(out); err != nil {
+		return err
+	}
+	if idPattern.MatchString(id) {
+		return os.RemoveAll(s.activityDir(id))
+	}
+	return nil
 }
 
 // SaveSettings updates local choices without touching the vault or server.

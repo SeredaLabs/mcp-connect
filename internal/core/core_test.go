@@ -331,7 +331,7 @@ func TestSSEReconnect(t *testing.T) {
 	defer h.Close()
 	client, _ := newHTTP(h.URL, Credentials{Login: "user", Password: "secret"})
 	c := &recordingConn{}
-	if e := listenSSECurrent(context.Background(), client, h.URL, func() string { return "" }, c); e != nil {
+	if e := listenSSECurrent(context.Background(), client, h.URL, func() string { return "" }, c, nil); e != nil {
 		t.Fatal(e)
 	}
 	if gets.Load() != 2 || len(c.messages) != 1 {

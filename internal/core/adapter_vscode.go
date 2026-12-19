@@ -12,7 +12,7 @@ func VSCodeManualSettings(executable, id string) []ClientSettings {
 		Args    []string `json:"args"`
 		Tools   []string `json:"tools,omitempty"`
 	}
-	local := entry{Type: "stdio", Command: executable, Args: []string{"serve", id}}
+	local := entry{Type: "stdio", Command: executable, Args: []string{"serve", id, "vscode"}}
 	copilot := local
 	copilot.Tools = []string{"*"}
 	encode := func(root string, e entry) string {

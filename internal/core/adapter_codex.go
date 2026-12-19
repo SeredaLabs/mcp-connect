@@ -81,15 +81,17 @@ func (adapter *CodexAdapter) Set(ctx context.Context, request RegistrationReques
 		return nil
 	}
 	remove := func() error { return run("mcp", "remove", id) }
-	add := func(command string) error { return run("mcp", "add", id, "--", command, "serve", id) }
+	add := func(command string, args ...string) error {
+		return run(append([]string{"mcp", "add", id, "--", command}, args...)...)
+	}
 	if !on {
 		if e = remove(); e != nil {
 			return e
 		}
 	} else {
-		if e = add(request.Executable); e != nil {
+		if e = add(request.Executable, "serve", id, client); e != nil {
 			if exists {
-				_ = add(old.Command)
+				_ = add(old.Command, old.Args...)
 			}
 			return e
 		}

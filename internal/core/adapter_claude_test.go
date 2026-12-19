@@ -34,10 +34,10 @@ func claudeContractFixture(t *testing.T) *adapterContractFixture {
 		}
 		switch args[1] {
 		case "add":
-			if len(args) != 11 || !reflect.DeepEqual(args[:8], []string{"mcp", "add", "--scope", "user", "--transport", "stdio", id, "--"}) || args[9] != "serve" || args[10] != id {
+			if (len(args) != 11 && len(args) != 12) || !reflect.DeepEqual(args[:8], []string{"mcp", "add", "--scope", "user", "--transport", "stdio", id, "--"}) || args[9] != "serve" || args[10] != id {
 				return errors.New("unexpected Claude argv")
 			}
-			seed(Registration{Command: args[8], Args: []string{"serve", id}})
+			seed(Registration{Command: args[8], Args: args[9:]})
 		case "remove":
 			if !reflect.DeepEqual(args, []string{"mcp", "remove", "--scope", "user", id}) {
 				return errors.New("unexpected Claude removal")

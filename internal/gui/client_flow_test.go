@@ -293,7 +293,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	captureFlow(t, w, "selected-modes")
 	var pending *indicatorAction
 	walkFlow(w.Content(), func(obj fyne.CanvasObject) {
-		if action, ok := obj.(*indicatorAction); ok && action.Visible() && action.indicator.label.Text == "Pending" {
+		if action, ok := obj.(*indicatorAction); ok && action.Visible() && action.indicator.label.Text == systemGuidance().activityText("Pending") {
 			pending = action
 		}
 	})
@@ -516,7 +516,7 @@ func TestExistingOpenAISelectionsSurviveOpening(t *testing.T) {
 	boxes["Claude Code CLI"].SetChecked(true)
 	missing := false
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if b, ok := o.(*indicatorAction); ok && b.indicator.label.Text == "App not found" && b.Visible() {
+		if b, ok := o.(*indicatorAction); ok && b.indicator.label.Text == systemGuidance().activityText("App not found") && b.Visible() {
 			missing = strings.Contains(b.hint.text(), "Claude Code")
 		}
 	})

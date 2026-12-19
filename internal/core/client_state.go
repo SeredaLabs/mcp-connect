@@ -10,6 +10,7 @@ import (
 type ClientState struct {
 	Compatibility ClientCompatibility
 	Registered    bool
+	Legacy        bool
 	Shared        bool
 	Disabled      bool
 	Repair        bool
@@ -36,11 +37,12 @@ func (i *Integrator) Inspect(client, id string) ClientState {
 	if !exists {
 		return s
 	}
-	if !owned(r, id) {
+	if !ownedBy(r, id, client) {
 		s.Err = errors.New("Name conflict: this entry belongs to another integration")
 		return s
 	}
 	s.Registered = true
+	s.Legacy = len(r.Args) == 2
 	s.Disabled = r.Enabled != nil && !*r.Enabled
 	s.Repair = !samePath(r.Command, i.Executable)
 	return s
@@ -94,6 +96,7 @@ func (i *Integrator) Apply(ctx context.Context, c Connection, clients ...string)
 	if i.Clients == nil {
 		return ApplyReport{{Err: errors.New("Client registry unavailable")}}
 	}
+	targeted := len(clients) > 0
 	if len(clients) == 0 {
 		clients = i.Clients.IDs()
 	}
@@ -120,7 +123,7 @@ func (i *Integrator) Apply(ctx context.Context, c Connection, clients ...string)
 			continue
 		}
 		on := c.Enabled && binding.Selected(c)
-		err = i.set(ctx, client, RegistrationRequest{ID: c.ID, Name: c.Name, Executable: i.Executable, Enabled: on})
+		err = i.set(ctx, client, RegistrationRequest{UpgradeRoute: targeted, ID: c.ID, Name: c.Name, Executable: i.Executable, Enabled: on})
 		if switching && client == first {
 			replacementReady = err == nil
 		}
