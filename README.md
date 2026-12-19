@@ -23,11 +23,11 @@ MCP Connect is a compact desktop utility for connecting AI clients to HTTPS MCP 
 
 <a id="see-it-in-action"></a>
 
-## MCP Connect 0.4.17
+## 🎬 MCP Connect 0.4.17 in action
 
-![Saved demo profile with Claude Desktop configured](assets/demo/mcp-connect-0.4.17.png)
+![A demo profile showing the three authentication options, selecting Claude Desktop and choosing Save & Apply](assets/demo/mcp-connect-0.4.17.gif)
 
-Here, **Configured** means the local Claude Desktop entry is in place. **Server not checked** means the server still needs a separate check. Choose **Test Server**, then **Details** to see the available tools.
+The demo adds Claude Desktop to a saved ChatGPT and Codex profile. **Save & Apply** changes the local setup status from **Pending** to **Configured**. To check server access and see available tools, choose **Test Server**, then **Details**.
 
 <a id="why-mcp-connect"></a>
 

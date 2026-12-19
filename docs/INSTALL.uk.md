@@ -25,11 +25,11 @@ MCP Connect — компактна настільна утиліта для пі
 
 <a id="демонстрація"></a>
 
-## Вікно MCP Connect 0.4.17
+## 🎬 MCP Connect 0.4.17 у дії
 
-![Збережений демонстраційний профіль з налаштованим Claude Desktop](https://raw.githubusercontent.com/SeredaLabs/mcp-connect/main/assets/demo/mcp-connect-0.4.17.png)
+![У демонстраційному профілі відкривають налаштування доступу, переглядають три способи авторизації, вибирають Claude Desktop і натискають Save & Apply](https://raw.githubusercontent.com/SeredaLabs/mcp-connect/main/assets/demo/mcp-connect-0.4.17.gif)
 
-На знімку **Configured** означає, що запис для Claude Desktop уже збережено. **Server not checked** означає, що доступ до сервера ще не перевіряли. Натисніть **Test Server**, потім **Details**, щоб побачити доступні інструменти.
+У демо до збереженого профілю ChatGPT і Codex додають Claude Desktop. Після **Save & Apply** статус змінюється з **Pending** на **Configured**. Щоб перевірити доступ до сервера й переглянути інструменти, натисніть **Test Server**, потім **Details**.
 
 <a id="можливості"></a>
 
