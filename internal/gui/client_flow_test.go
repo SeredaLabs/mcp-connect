@@ -110,13 +110,13 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	var save *widget.Button
 	var retry *indicatorAction
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if v, ok := o.(*widget.Check); ok && v.Text == "Enabled" {
+		if v, ok := o.(*widget.Check); ok && v.Text == tr("Enabled") {
 			enabled = v
 		}
 		if v, ok := o.(*widget.Check); ok && v.Text == "ChatGPT & Codex" {
 			codex = v
 		}
-		if v, ok := o.(*widget.Button); ok && v.Text == "Save & Apply" {
+		if v, ok := o.(*widget.Button); ok && v.Text == tr("Save & Apply") {
 			save = v
 		}
 	})
@@ -140,7 +140,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		t.Fatal("explicitly disabled profile still enabled", stored)
 	}
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
-		if v, ok := o.(*indicatorAction); ok && v.indicator.label.Text == "Failed · Retry" && v.Visible() {
+		if v, ok := o.(*indicatorAction); ok && v.indicator.label.Text == tr("Failed · Retry") && v.Visible() {
 			retry = v
 		}
 	})
@@ -217,10 +217,10 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	var launch, vscode *indicatorAction
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
 		if v, ok := o.(*indicatorAction); ok {
-			if v.indicator.label.Text == "Connect…" {
+			if v.indicator.label.Text == tr("Connect…") {
 				launch = v
 			}
-			if v.indicator.label.Text == "Get config" {
+			if v.indicator.label.Text == tr("Get config") {
 				vscode = v
 			}
 		}
@@ -274,7 +274,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 		if v, ok := o.(*widget.Check); ok && v.Text == "ChatGPT Plugin" {
 			chatgpt = v
 		}
-		if v, ok := o.(*widget.Button); ok && v.Text == "How to connect" {
+		if v, ok := o.(*widget.Button); ok && v.Text == tr("How to connect") {
 			explain = v
 		}
 	})
@@ -297,7 +297,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 			pending = action
 		}
 	})
-	if pending == nil || pending.hint.text == nil || !strings.Contains(pending.hint.text(), "Save & Apply") {
+	if pending == nil || pending.hint.text == nil || !strings.Contains(pending.hint.text(), tr("Save & Apply")) {
 		t.Fatal("pending option missing apply instructions")
 	}
 	test.Tap(pending)
@@ -339,7 +339,7 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	walkFlow(w.Content(), func(o fyne.CanvasObject) {
 		switch b := o.(type) {
 		case *widget.Button:
-			if b.Text == "Edit credentials" {
+			if b.Text == tr("Edit credentials") {
 				edit = b
 			}
 		case *authSelector:
@@ -367,12 +367,12 @@ func TestOfflineApplyRetryAndUnsavedChanges(t *testing.T) {
 	assertFeedbackLayout(t, w, true)
 	w.Resize(fyne.NewSize(960, 740))
 	assertFeedbackLayout(t, w, false)
-	if !selector.Visible() || secret.Text != "test-only" || edit.Text != "Cancel edit" {
+	if !selector.Visible() || secret.Text != "test-only" || edit.Text != tr("Cancel edit") {
 		t.Fatal("edit did not restore credentials")
 	}
 	test.Tap(edit)
 	assertFeedbackLayout(t, w, true)
-	if selector.Visible() || secret.Text != "" || edit.Text != "Edit credentials" || !chatgpt.Checked {
+	if selector.Visible() || secret.Text != "" || edit.Text != tr("Edit credentials") || !chatgpt.Checked {
 		t.Fatal("cancel did not reset credential fields")
 	}
 	s.Vault = nil
@@ -453,7 +453,7 @@ func assertCompactFits(t *testing.T, w fyne.Window) {
 					t.Errorf("overview minimum %v exceeds allocated %v", right.MinSize(), right.Size())
 				}
 				walkFlow(right, func(child fyne.CanvasObject) {
-					if b, ok := child.(*widget.Button); ok && (b.Text == "Save & Apply" || b.Text == "Test Server" || b.Text == "Disconnect" || b.Text == "Delete") {
+					if b, ok := child.(*widget.Button); ok && (b.Text == tr("Save & Apply") || b.Text == tr("Test Server") || b.Text == tr("Disconnect") || b.Text == tr("Delete")) {
 						p := fyne.CurrentApp().Driver().AbsolutePositionForObject(b)
 						if p.Y < 0 || p.Y+b.Size().Height > w.Canvas().Size().Height+1 {
 							t.Errorf("%s outside visible canvas: %v %v", b.Text, p, b.Size())

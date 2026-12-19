@@ -16,10 +16,11 @@ func codexContractFixture(t *testing.T) *adapterContractFixture {
 	host := &Integrator{Home: home, Find: func(string) string { return "fixture" }}
 	a := NewCodexAdapter(host, filepath.Join(home, "config.toml"))
 	id := NewID()
+	alias := id
 	calls := 0
 	fail, skip := false, false
 	seed := func(r Registration) {
-		b, err := toml.Marshal(map[string]any{"model": "preserve", "mcp_servers": map[string]codexRegistration{id: codexRegistration(r)}})
+		b, err := toml.Marshal(map[string]any{"model": "preserve", "mcp_servers": map[string]codexRegistration{alias: codexRegistration(r)}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -37,12 +38,18 @@ func codexContractFixture(t *testing.T) *adapterContractFixture {
 		}
 		switch args[1] {
 		case "add":
-			if (len(args) != 7 && len(args) != 8) || !reflect.DeepEqual(args[:4], []string{"mcp", "add", id, "--"}) || args[5] != "serve" || args[6] != id {
+			if len(args) > 2 {
+				alias = args[2]
+			}
+			if alias != id && alias != "fixture" {
+				return errors.New("unexpected profile name")
+			}
+			if (len(args) != 7 && len(args) != 8) || !reflect.DeepEqual(args[:4], []string{"mcp", "add", alias, "--"}) || args[5] != "serve" || args[6] != id {
 				return errors.New("unexpected Codex argv")
 			}
 			seed(Registration{Command: args[4], Args: args[5:]})
 		case "remove":
-			if !reflect.DeepEqual(args, []string{"mcp", "remove", id}) {
+			if !reflect.DeepEqual(args, []string{"mcp", "remove", alias}) {
 				return errors.New("unexpected remove")
 			}
 			return os.Remove(a.configPath)

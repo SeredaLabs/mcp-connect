@@ -96,7 +96,7 @@ func newJSONCodeView(base fyne.Theme) *jsonCodeView {
 	label := canvas.NewText("JSON", neutralTone)
 	label.TextSize = 11
 	label.TextStyle.Bold = true
-	mode := canvas.NewText("FORMATTED · READ ONLY", neutralTone)
+	mode := canvas.NewText(tr("FORMATTED · READ ONLY"), neutralTone)
 	mode.TextSize = 11
 	toolbar := pad(container.NewBorder(nil, nil, label, mode), 8)
 	editor := container.NewBorder(nil, nil, gutter, nil, v.scroll)

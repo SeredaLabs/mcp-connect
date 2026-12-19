@@ -128,13 +128,13 @@ func diagnostics(g guidance, rows []diagnosticRow, server string, act core.Activ
 		}
 		box.Add(panel(block, 8))
 	}
-	hint := g.text("Use Test Server to check access and list tools.", "Натисніть Test Server, щоб перевірити доступ і список інструментів.")
+	hint := g.text("Use Test Server to check access and list tools.", "Натисніть «Перевірити сервер», щоб перевірити доступ і список інструментів.")
 	tone := neutralTone
-	if strings.HasPrefix(server, "Verified") {
+	if strings.HasPrefix(server, "Verified") || strings.HasPrefix(server, "Перевірено") {
 		tone = greenTone
 		hint = g.text("Server access verified separately from app sessions.", "Доступ до сервера перевірено окремо від сесій програм.")
 		server = strings.Replace(server, "Verified", g.text("Verified", "Перевірено"), 1)
-	} else if server == "Check failed" {
+	} else if server == tr("Check failed") {
 		tone = redTone
 		hint = g.text("See the server tab for the last error. Check the address and credentials.", "Перегляньте помилку на вкладці сервера. Перевірте адресу й дані доступу.")
 	}

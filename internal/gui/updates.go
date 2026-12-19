@@ -36,15 +36,15 @@ func newUpdateControls(a fyne.App, w fyne.Window, dir string, busy func() bool, 
 	ctx, cancel := context.WithCancel(context.Background())
 	u := &updateControls{app: a, window: w, dir: dir, busy: busy, setBusy: setBusy, ctx: ctx}
 	a.Lifecycle().SetOnStopped(cancel)
-	u.status = widget.NewLabel("Check for a newer release on GitHub.")
+	u.status = widget.NewLabel(tr("Check for a newer release on GitHub."))
 	u.status.Wrapping = fyne.TextWrapWord
-	u.sidebar = widget.NewButtonWithIcon("Update available", theme.DownloadIcon(), u.startInstall)
+	u.sidebar = widget.NewButtonWithIcon(tr("Update available"), theme.DownloadIcon(), u.startInstall)
 	u.sidebar.Importance = widget.HighImportance
 	u.sidebar.Hide()
-	u.check = widget.NewButton("Check for updates", u.checkNow)
-	u.install = widget.NewButtonWithIcon("Install update", theme.DownloadIcon(), u.startInstall)
+	u.check = widget.NewButton(tr("Check for updates"), u.checkNow)
+	u.install = widget.NewButtonWithIcon(tr("Install update"), theme.DownloadIcon(), u.startInstall)
 	u.install.Hide()
-	u.auto = widget.NewCheck("Check for updates on launch", nil)
+	u.auto = widget.NewCheck(tr("Check for updates on launch"), nil)
 	u.auto.SetChecked(updater.CheckOnLaunch(dir))
 	u.auto.OnChanged = func(enabled bool) {
 		if e := updater.SetCheckOnLaunch(dir, enabled); e != nil {
@@ -62,10 +62,10 @@ func newUpdateControls(a fyne.App, w fyne.Window, dir string, busy func() bool, 
 	return u
 }
 func (u *updateControls) aboutContent() fyne.CanvasObject {
-	privacy := widget.NewLabel("Checks GitHub public releases, including Preview. No server addresses or credentials are sent.")
+	privacy := widget.NewLabel(tr("Checks GitHub public releases, including Preview. No server addresses or credentials are sent."))
 	privacy.Wrapping = fyne.TextWrapWord
 	return container.NewVBox(u.status, container.NewHBox(u.check, u.install), u.auto,
-		widget.NewAccordion(widget.NewAccordionItem("Update privacy", privacy)))
+		widget.NewAccordion(widget.NewAccordionItem(tr("Update privacy"), privacy)))
 }
 func (u *updateControls) checkNow() {
 	if u.checking || u.cancel != nil {
@@ -73,7 +73,7 @@ func (u *updateControls) checkNow() {
 	}
 	u.checking = true
 	u.check.Disable()
-	u.status.SetText("Checking GitHub…")
+	u.status.SetText(tr("Checking GitHub…"))
 	go func() {
 		result, e := updater.Check(u.ctx, core.Version)
 		if u.ctx.Err() != nil {
@@ -88,13 +88,13 @@ func (u *updateControls) checkNow() {
 			}
 			u.available = result
 			if result == nil {
-				u.status.SetText("You’re up to date · v" + core.Version)
+				u.status.SetText(tr("You’re up to date · v") + core.Version)
 				u.sidebar.Hide()
 				u.install.Hide()
 				return
 			}
-			u.status.SetText("New version available · v" + result.Version)
-			u.sidebar.SetText("Update · v" + result.Version)
+			u.status.SetText(tr("New version available · v") + result.Version)
+			u.sidebar.SetText(tr("Update · v") + result.Version)
 			u.sidebar.Show()
 			u.install.Show()
 		})
@@ -110,18 +110,18 @@ func (u *updateControls) startInstall() {
 		return
 	}
 	if u.busy() {
-		dialog.ShowInformation("Action in progress", "Finish the current connection action before updating.", u.window)
+		dialog.ShowInformation(tr("Action in progress"), tr("Finish the current connection action before updating."), u.window)
 		return
 	}
 	if !updater.Installed() {
-		text := widget.NewLabel("This is a portable copy. Download the new portable archive, close this app and your AI clients, then replace the app at the same location. An installer would move it to a different location.")
+		text := widget.NewLabel(tr("This is a portable copy. Download the new portable archive, close this app and your AI clients, then replace the app at the same location. An installer would move it to a different location."))
 		text.Wrapping = fyne.TextWrapWord
-		link := widget.NewHyperlink("Download portable update", &url.URL{Scheme: "https", Host: "seredalabs.github.io", Path: "/mcp-connect/"})
-		newAppDialog("Update portable copy", container.NewVBox(text, link), u.window).Show()
+		link := widget.NewHyperlink(tr("Download portable update"), &url.URL{Scheme: "https", Host: "seredalabs.github.io", Path: "/mcp-connect/"})
+		newAppDialog(tr("Update portable copy"), container.NewVBox(text, link), u.window).Show()
 		return
 	}
-	message := "Download and verify v" + u.available.Version + ", then close MCP Connect and open the standard installer. Your profiles and credentials stay in place. Close active AI-client adapter sessions before installing; restart clients afterward."
-	dialog.ShowConfirm("Update MCP Connect", message, func(ok bool) {
+	message := tr("Download and verify v") + u.available.Version + tr(", then close MCP Connect and open the standard installer. Your profiles and credentials stay in place. Close active AI-client adapter sessions before installing; restart clients afterward.")
+	dialog.ShowConfirm(tr("Update MCP Connect"), message, func(ok bool) {
 		if ok {
 			u.download()
 		}
@@ -135,9 +135,9 @@ func (u *updateControls) download() {
 	u.cancel = cancel
 	u.setBusy(true)
 	u.check.Disable()
-	u.install.SetText("Cancel download")
-	u.sidebar.SetText("Cancel update")
-	u.status.SetText("Downloading and verifying…")
+	u.install.SetText(tr("Cancel download"))
+	u.sidebar.SetText(tr("Cancel update"))
+	u.status.SetText(tr("Downloading and verifying…"))
 	go func() {
 		latest, e := updater.Check(ctx, core.Version)
 		var path string
@@ -157,12 +157,12 @@ func (u *updateControls) download() {
 			u.cancel = nil
 			u.setBusy(false)
 			u.check.Enable()
-			u.install.SetText("Install update")
+			u.install.SetText(tr("Install update"))
 			if u.available != nil {
-				u.sidebar.SetText("Update · v" + u.available.Version)
+				u.sidebar.SetText(tr("Update · v") + u.available.Version)
 			}
 			if canceled {
-				u.status.SetText("Download canceled. You can try again.")
+				u.status.SetText(tr("Download canceled. You can try again."))
 				return
 			}
 			if e != nil {
@@ -174,12 +174,12 @@ func (u *updateControls) download() {
 				u.available = nil
 				u.sidebar.Hide()
 				u.install.Hide()
-				u.status.SetText("You’re up to date · v" + core.Version)
+				u.status.SetText(tr("You’re up to date · v") + core.Version)
 				return
 			}
 			if launchError != nil {
-				u.status.SetText("Verified installer saved: " + path)
-				dialog.ShowInformation("Open installer manually", launchError.Error()+"\n\n"+path+"\n\nOn Linux, you can use: sudo apt install <path-to-downloaded.deb>", u.window)
+				u.status.SetText(tr("Verified installer saved: ") + path)
+				dialog.ShowInformation(tr("Open installer manually"), launchError.Error()+"\n\n"+path+"\n\nOn Linux, you can use: sudo apt install <path-to-downloaded.deb>", u.window)
 				return
 			}
 			u.app.Quit()

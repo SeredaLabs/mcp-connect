@@ -1,14 +1,13 @@
 package gui
 
 import (
-	"fyne.io/fyne/v2/lang"
 	"github.com/SeredaLabs/mcp-connect/internal/core"
 )
 
 type guidance struct{ uk bool }
 
 func systemGuidance() guidance {
-	return guidance{uk: lang.SystemLocale().LanguageString() == "uk"}
+	return guidance{uk: ukrainian}
 }
 
 func (g guidance) text(en, uk string) string {
@@ -49,7 +48,7 @@ func (g guidance) missing(key string) string {
 	case "claude":
 		return g.text("Install Claude Code or uncheck it if you only use Desktop.", "Установіть Claude Code або зніміть галочку, якщо потрібен лише Desktop.")
 	case "claude-desktop":
-		return g.text("Open Claude Desktop once, then try Save & Apply again.", "Запустіть Claude Desktop і повторіть Save & Apply.")
+		return g.text("Open Claude Desktop once, then try Save & Apply again.", "Запустіть Claude Desktop і повторіть «Застосувати».")
 	case "chatgpt":
 		return g.text("Check ChatGPT Desktop and its Codex CLI. Try updating ChatGPT.", "Перевірте ChatGPT Desktop і Codex CLI. Спробуйте оновити ChatGPT.")
 	default:
@@ -63,26 +62,26 @@ func (g guidance) status(key, value string, chosen bool, state core.ClientState,
 		return g.missing(key)
 	case "Pending":
 		if !chosen {
-			return g.text("Save & Apply will remove this profile’s entry.", "Save & Apply видалить запис цього профілю.")
+			return g.text("Save & Apply will remove this profile’s entry.", "«Застосувати» видалить запис цього профілю.")
 		}
 		if state.Repair {
-			return g.text("MCP Connect moved. Save & Apply will update the path.", "MCP Connect переміщено. Save & Apply оновить шлях.")
+			return g.text("MCP Connect moved. Save & Apply will update the path.", "MCP Connect переміщено. «Застосувати» оновить шлях.")
 		}
 		if state.Disabled {
-			return g.text("Disabled in the client. Use Save & Apply to enable it.", "Вимкнено в клієнті. Натисніть Save & Apply, щоб увімкнути.")
+			return g.text("Disabled in the client. Use Save & Apply to enable it.", "Вимкнено в клієнті. Натисніть «Застосувати», щоб увімкнути.")
 		}
-		return g.text("Choose Save & Apply to finish setup.", "Натисніть Save & Apply для завершення налаштування.")
+		return g.text("Choose Save & Apply to finish setup.", "Натисніть «Застосувати» для завершення налаштування.")
 	case "Setup failed":
 		if failure == nil {
 			failure = state.Err
 		}
 		if failure != nil {
-			return g.text("Check the app settings and retry. ", "Перевірте налаштування програми й повторіть спробу. ") + failure.Error()
+			return g.text("Check the app settings and retry. ", "Перевірте налаштування програми й повторіть спробу. ") + tr(failure.Error())
 		}
 	case "Disabled":
-		return g.text("Enable the profile and choose Save & Apply.", "Увімкніть профіль і натисніть Save & Apply.")
+		return g.text("Enable the profile and choose Save & Apply.", "Увімкніть профіль і натисніть «Застосувати».")
 	case "Not selected":
-		return g.text("Select this option and choose Save & Apply.", "Поставте галочку й натисніть Save & Apply.")
+		return g.text("Select this option and choose Save & Apply.", "Поставте галочку й натисніть «Застосувати».")
 	}
 	return g.client(key)
 }
@@ -90,10 +89,10 @@ func (g guidance) status(key, value string, chosen bool, state core.ClientState,
 func authenticationHint(mode string) string {
 	switch mode {
 	case core.AuthBearer:
-		return "Use a token issued by this MCP server. Paste the token only, without the Bearer prefix."
+		return tr("Use a token issued by this MCP server. Paste the token only, without the Bearer prefix.")
 	case core.AuthAPIKey:
-		return "Use the API key and header name required by this MCP server."
+		return tr("Use the API key and header name required by this MCP server.")
 	default:
-		return "Use the MCP server's username and password, not your ChatGPT or Claude account login."
+		return tr("Use the MCP server's username and password, not your ChatGPT or Claude account login.")
 	}
 }

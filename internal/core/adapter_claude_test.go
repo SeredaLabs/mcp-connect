@@ -16,10 +16,11 @@ func claudeContractFixture(t *testing.T) *adapterContractFixture {
 	host := &Integrator{Home: home, Find: func(string) string { return "fixture" }}
 	a := NewClaudeAdapter(host, filepath.Join(home, "config.json"))
 	id := NewID()
+	alias := id
 	calls := 0
 	fail, skip := false, false
 	seed := func(r Registration) {
-		b, _ := json.Marshal(map[string]any{"customSetting": true, "mcpServers": map[string]claudeRegistration{id: claudeRegistration(r)}})
+		b, _ := json.Marshal(map[string]any{"customSetting": true, "mcpServers": map[string]claudeRegistration{alias: claudeRegistration(r)}})
 		if err := AtomicWrite(a.configPath, b); err != nil {
 			t.Fatal(err)
 		}
@@ -34,12 +35,18 @@ func claudeContractFixture(t *testing.T) *adapterContractFixture {
 		}
 		switch args[1] {
 		case "add":
-			if (len(args) != 11 && len(args) != 12) || !reflect.DeepEqual(args[:8], []string{"mcp", "add", "--scope", "user", "--transport", "stdio", id, "--"}) || args[9] != "serve" || args[10] != id {
+			if len(args) > 6 {
+				alias = args[6]
+			}
+			if alias != id && alias != "fixture" {
+				return errors.New("unexpected profile name")
+			}
+			if (len(args) != 11 && len(args) != 12) || !reflect.DeepEqual(args[:8], []string{"mcp", "add", "--scope", "user", "--transport", "stdio", alias, "--"}) || args[9] != "serve" || args[10] != id {
 				return errors.New("unexpected Claude argv")
 			}
 			seed(Registration{Command: args[8], Args: args[9:]})
 		case "remove":
-			if !reflect.DeepEqual(args, []string{"mcp", "remove", "--scope", "user", id}) {
+			if !reflect.DeepEqual(args, []string{"mcp", "remove", "--scope", "user", alias}) {
 				return errors.New("unexpected Claude removal")
 			}
 			return os.Remove(a.configPath)

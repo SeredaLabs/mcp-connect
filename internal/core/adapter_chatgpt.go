@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/SeredaLabs/mcp-connect/assets"
 	"net/url"
 	"os"
 	"os/exec"
@@ -177,7 +178,7 @@ func (adapter *ChatGPTAdapter) Set(ctx context.Context, request RegistrationRequ
 	}
 	root := i.pluginRoot(id)
 	// Reject symlinked managed files before replacing executable registration.
-	for _, rel := range []string{"owner.json", "plugins", filepath.Join("plugins", id), filepath.Join("plugins", id, ".codex-plugin"), filepath.Join("plugins", id, ".codex-plugin", "plugin.json"), filepath.Join("plugins", id, ".mcp.json"), ".agents", filepath.Join(".agents", "plugins"), filepath.Join(".agents", "plugins", "marketplace.json")} {
+	for _, rel := range []string{filepath.Join("plugins", id, "icon.png"), "owner.json", "plugins", filepath.Join("plugins", id), filepath.Join("plugins", id, ".codex-plugin"), filepath.Join("plugins", id, ".codex-plugin", "plugin.json"), filepath.Join("plugins", id, ".mcp.json"), ".agents", filepath.Join(".agents", "plugins"), filepath.Join(".agents", "plugins", "marketplace.json")} {
 		if info, err := os.Lstat(filepath.Join(root, rel)); err == nil && info.Mode()&os.ModeSymlink != 0 {
 			return errors.New("Refusing symlinked plugin files")
 		}
@@ -202,7 +203,10 @@ func (adapter *ChatGPTAdapter) Set(ctx context.Context, request RegistrationRequ
 	if displayName == "" {
 		displayName = "MCP Connect"
 	}
-	manifest := map[string]any{"name": id, "version": Version, "description": "Secure local MCP access through MCP Connect", "author": map[string]string{"name": "SeredaLabs", "url": "https://github.com/SeredaLabs"}, "mcpServers": "./.mcp.json", "requires_local_executor": true, "interface": map[string]string{"displayName": displayName, "shortDescription": "Use your saved MCP connection on this computer", "developerName": "SeredaLabs", "category": "Productivity"}}
+	if e = AtomicWrite(filepath.Join(root, "plugins", id, "icon.png"), assets.Icon); e != nil {
+		return e
+	}
+	manifest := map[string]any{"name": id, "version": Version, "description": "Secure local MCP access through MCP Connect", "author": map[string]string{"name": "SeredaLabs", "url": "https://github.com/SeredaLabs"}, "mcpServers": "./.mcp.json", "requires_local_executor": true, "interface": map[string]string{"displayName": displayName, "shortDescription": "Use your saved MCP connection on this computer", "developerName": "SeredaLabs", "composerIcon": "./icon.png", "logo": "./icon.png", "brandColor": "#285FF0", "category": "Productivity"}}
 	if e = write(filepath.Join("plugins", id, ".codex-plugin", "plugin.json"), manifest); e != nil {
 		return e
 	}

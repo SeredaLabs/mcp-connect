@@ -4,6 +4,14 @@
 
 [← Overview](../README.md) · [Security](../SECURITY.md)
 
+## Updating to 0.4.18
+
+For an older entry, choose **Configured → Enable live status** and restart the client. New registrations use a readable profile name such as `smartlogistic-dev`. Clients decide whether to display the supplied icon and publisher information. ChatGPT and Codex share one status.
+
+**Connected** means the session is open. **Tools loaded** means the bridge delivered the final tool list page to the client. Individual chats can restrict available tools. Server verification is separate. Select a failed event in **Activity** for troubleshooting guidance.
+
+Local history includes timestamps, tool names and outcomes. Arguments and results are excluded. Deleting a profile removes its history. The interface follows your system language. Set `MCP_CONNECT_LANG` to `uk` or `en` before launch to override it.
+
 ## Updating to 0.4.17
 
 Saved profiles show only the name and URL under Connection settings until you edit credentials or change the URL. ChatGPT Desktop and Codex can share one local MCP entry. The local plugin remains available as an alternative. English and Ukrainian hints explain setup, and separate indicators show server access and app configuration. Profiles with both OpenAI options keep both until you change the selection. Use **Save & Apply** if you move the app. The status panel expands when space allows and switches to one line in smaller windows.

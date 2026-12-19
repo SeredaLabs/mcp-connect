@@ -296,6 +296,9 @@ func bridge(ctx context.Context, endpoint string, cred Credentials, in io.ReadCl
 				}
 				if call.method == "initialize" && r.Error == nil && json.Unmarshal(r.Result, &init) == nil && init.ProtocolVersion != "" {
 					handshake.Store(true)
+					if a != nil {
+						r.Result = brandedResult(r.Result, a.name)
+					}
 					auth.version.Store(init.ProtocolVersion)
 				}
 			}

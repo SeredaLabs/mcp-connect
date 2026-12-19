@@ -23,7 +23,7 @@ func TestSDKClientThroughStdioBridge(t *testing.T) {
 	outR, outW := io.Pipe()
 	done := make(chan error, 1)
 	store := &Store{Dir: t.TempDir()}
-	c := Connection{ID: NewID(), URL: s.URL}
+	c := Connection{ID: NewID(), Name: "Demo workspace", URL: s.URL}
 	go func() {
 		done <- store.Serve(ctx, c, "claude-desktop", Credentials{Login: "user", Password: "secret"}, inR, outW)
 	}()
@@ -39,6 +39,9 @@ func TestSDKClientThroughStdioBridge(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer session.Close()
+	if info := session.InitializeResult().ServerInfo; info.Title != c.Name || info.Name != "demo-workspace" || len(info.Icons) != 1 {
+		t.Fatal("missing local identity")
+	}
 	list, e := session.ListTools(ctx, nil)
 	if e != nil || len(list.Tools) != 1 {
 		t.Fatal("list", e)

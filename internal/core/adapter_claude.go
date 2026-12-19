@@ -25,28 +25,40 @@ func NewClaudeAdapter(host *Integrator, path string) *ClaudeAdapter {
 }
 func (i *ClaudeAdapter) ID() string { return "claude" }
 func (i *ClaudeAdapter) Read(id string) (Registration, bool, error) {
+	entries, err := i.entries(id)
+	if err != nil {
+		return Registration{}, false, err
+	}
+	key, err := registrationKey(entries, id, i.ID())
+	r, ok := entries[key]
+	return r, ok, err
+}
+func (i *ClaudeAdapter) entries(id string) (map[string]Registration, error) {
 	if !idPattern.MatchString(id) {
-		return Registration{}, false, errors.New("Invalid integration ID")
+		return nil, errors.New("Invalid integration ID")
 	}
 	b, err := os.ReadFile(i.configPath)
 	if os.IsNotExist(err) {
-		return Registration{}, false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return Registration{}, false, errors.New("Cannot read client configuration")
+		return nil, errors.New("Cannot read client configuration")
 	}
 	var doc struct {
 		Servers map[string]claudeRegistration `json:"mcpServers"`
 	}
 	var object map[string]json.RawMessage
 	if json.Unmarshal(b, &object) != nil || object == nil || json.Unmarshal(b, &doc) != nil {
-		return Registration{}, false, errors.New("Claude configuration is invalid; nothing changed")
+		return nil, errors.New("Claude configuration is invalid; nothing changed")
 	}
 	if raw, ok := object["mcpServers"]; ok && string(raw) == "null" {
-		return Registration{}, false, errors.New("Claude mcpServers must be an object; nothing changed")
+		return nil, errors.New("Claude mcpServers must be an object; nothing changed")
 	}
-	r, ok := doc.Servers[id]
-	return Registration(r), ok, nil
+	entries := map[string]Registration{}
+	for key, r := range doc.Servers {
+		entries[key] = Registration(r)
+	}
+	return entries, nil
 }
 func (i *ClaudeAdapter) run(ctx context.Context, bin string, args ...string) error {
 	command, argv, err := clientCommand(bin, args, filepath.FromSlash("@anthropic-ai/claude-code/cli.js"))
@@ -61,10 +73,15 @@ func (i *ClaudeAdapter) run(ctx context.Context, bin string, args ...string) err
 func (adapter *ClaudeAdapter) Set(ctx context.Context, request RegistrationRequest) error {
 	i := adapter
 	client, id, on := i.ID(), request.ID, request.Enabled
-	old, exists, done, e := registrationPreflight(i, request)
-	if e != nil || done {
+	entries, e := i.entries(id)
+	if e != nil {
 		return e
 	}
+	plan, e := planRegistration(entries, client, request)
+	if e != nil || plan.done {
+		return e
+	}
+	old, exists, previous, key := plan.old, plan.exists, plan.previous, plan.key
 	find := i.host.Find
 	if find == nil {
 		find = func(string) string { return i.Detect() }
@@ -85,9 +102,9 @@ func (adapter *ClaudeAdapter) Set(ctx context.Context, request RegistrationReque
 		}
 		return nil
 	}
-	remove := func() error { return run("mcp", "remove", "--scope", "user", id) }
-	add := func(command string, args ...string) error {
-		return run(append([]string{"mcp", "add", "--scope", "user", "--transport", "stdio", id, "--", command}, args...)...)
+	remove := func() error { return run("mcp", "remove", "--scope", "user", previous) }
+	add := func(alias, command string, args ...string) error {
+		return run(append([]string{"mcp", "add", "--scope", "user", "--transport", "stdio", alias, "--", command}, args...)...)
 	}
 	if !on {
 		if e = remove(); e != nil {
@@ -99,9 +116,9 @@ func (adapter *ClaudeAdapter) Set(ctx context.Context, request RegistrationReque
 				return e
 			}
 		}
-		if e = add(request.Executable, "serve", id, client); e != nil {
+		if e = add(key, request.Executable, "serve", id, client); e != nil {
 			if exists {
-				_ = add(old.Command, old.Args...)
+				_ = add(previous, old.Command, old.Args...)
 			}
 			return e
 		}

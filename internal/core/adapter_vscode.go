@@ -6,6 +6,9 @@ import "encoding/json"
 // client and is deliberately not registered as an automatic ClientAdapter.
 // Configuration formats and compatibility guidance stay in this client file.
 func VSCodeManualSettings(executable, id string) []ClientSettings {
+	return VSCodeProfileSettings(executable, id, "")
+}
+func VSCodeProfileSettings(executable, id, name string) []ClientSettings {
 	type entry struct {
 		Type    string   `json:"type"`
 		Command string   `json:"command"`
@@ -16,7 +19,7 @@ func VSCodeManualSettings(executable, id string) []ClientSettings {
 	copilot := local
 	copilot.Tools = []string{"*"}
 	encode := func(root string, e entry) string {
-		data, _ := json.MarshalIndent(map[string]map[string]entry{root: {id: e}}, "", "  ")
+		data, _ := json.MarshalIndent(map[string]map[string]entry{root: {serverKey(name, id): e}}, "", "  ")
 		return string(data)
 	}
 	return []ClientSettings{

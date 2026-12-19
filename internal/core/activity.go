@@ -50,6 +50,7 @@ type recorder struct {
 	mu            sync.Mutex
 	log           sessionLog
 	path          string
+	name          string
 	dirty, closed bool
 	stop          chan struct{}
 	done          chan struct{}
@@ -64,7 +65,7 @@ func (s *Store) startActivity(c Connection, route string) *recorder {
 		return nil
 	}
 	s.readActivity(c, true)
-	a := &recorder{path: filepath.Join(dir, NewID()+".json"), log: sessionLog{Client: route, Endpoint: endpointKey(c)}, stop: make(chan struct{}), done: make(chan struct{})}
+	a := &recorder{name: c.Name, path: filepath.Join(dir, NewID()+".json"), log: sessionLog{Client: route, Endpoint: endpointKey(c)}, stop: make(chan struct{}), done: make(chan struct{})}
 	go func() {
 		defer close(a.done)
 		tick := time.NewTicker(time.Second)

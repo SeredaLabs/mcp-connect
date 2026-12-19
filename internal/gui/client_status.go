@@ -38,27 +38,27 @@ func integrationSummary(results map[string]core.ClientResult) (string, int) {
 		if !ok {
 			continue
 		}
-		message := "No active entry"
+		message := tr("No active entry")
 		if r.On {
-			message = "Configured · restart the client"
+			message = tr("Configured · restart the client")
 			if client == "chatgpt" {
-				message = "Plugin installed · enable in a local-execution chat"
+				message = tr("Plugin installed · enable in a local-execution chat")
 			}
 		}
 		if r.Err != nil {
 			failed++
-			message = r.Err.Error() + " · use Retry"
+			message = tr(r.Err.Error()) + tr(" · use Retry")
 		}
 		lines = append(lines, core.ClientName(client)+": "+message)
 	}
-	lines = append(lines, "Registration does not confirm that the client has loaded its tools.")
+	lines = append(lines, tr("Registration does not confirm that the client has loaded its tools."))
 	if codex, ok := results["codex"]; ok && codex.On {
 		if plugin, ok := results["chatgpt"]; ok && plugin.On {
-			lines = append(lines, "OpenAI: the plugin may also appear in Codex. If both entries appear, enable only one in that Codex session.")
+			lines = append(lines, tr("OpenAI: the plugin may also appear in Codex. If both entries appear, enable only one in that Codex session."))
 		}
 	}
 	if failed > 0 {
-		lines = append([]string{fmt.Sprintf("%d client action(s) need attention. Successful actions are retained.", failed)}, lines...)
+		lines = append([]string{fmt.Sprintf(tr("%d client action(s) need attention. Successful actions are retained."), failed)}, lines...)
 	}
 	return strings.Join(lines, "\n"), failed
 }

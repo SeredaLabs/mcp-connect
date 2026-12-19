@@ -133,7 +133,10 @@ func TestChatGPTManifestFixture(t *testing.T) {
 		t.Fatal("changed manifest contract", doc)
 	}
 	iface, ok := doc["interface"].(map[string]any)
-	if !ok || iface["displayName"] != "Fixture" {
+	if data, err := os.ReadFile(filepath.Join(a.pluginRoot(f.request.ID), "plugins", f.request.ID, "icon.png")); err != nil || len(data) == 0 {
+		t.Fatal("plugin icon missing")
+	}
+	if !ok || iface["displayName"] != "Fixture" || iface["logo"] != "./icon.png" || iface["composerIcon"] != "./icon.png" || iface["developerName"] != "SeredaLabs" {
 		t.Fatal("friendly name lost", iface)
 	}
 }

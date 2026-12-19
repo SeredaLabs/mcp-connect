@@ -144,7 +144,7 @@ installation or behavior on another operating system.
 
 For the current release, [0.4.13 native CI](https://github.com/SeredaLabs/mcp-connect/actions/runs/39031665077) passed all six package/upgrade targets. Local tests separately exercised the contract suite, installed client CLIs, GUI and macOS vault, including the race detector. Unknown upstream versions still remain `unknown`.
 
-## Session status in the development build
+## Session status in 0.4.18
 
 New registrations supply the adapter ID as a third argument. For an existing entry, click **Configured**, choose **Enable live status** and restart the client. Untagged sessions appear under **Manual or legacy** in the profile history. ChatGPT Desktop and Codex share one route. Route labels identify the registration and are never used for authorization.
 

@@ -75,19 +75,38 @@ func (r *ClientRegistry) Lookup(id string) (ClientBinding, error) {
 	return ClientBinding{}, fmt.Errorf("Unknown client: %s", id)
 }
 
-func registrationPreflight(a ClientAdapter, request RegistrationRequest) (Registration, bool, bool, error) {
-	if !idPattern.MatchString(request.ID) {
-		return Registration{}, false, false, errors.New("Invalid integration ID")
-	}
-	old, exists, err := a.Read(request.ID)
+// Plan against one snapshot. A legacy registration remains untouched until
+// the user requests an upgrade or repairs a broken entry.
+type registrationPlan struct {
+	previous, key string
+	old           Registration
+	exists, done  bool
+}
+
+func planRegistration(entries map[string]Registration, route string, request RegistrationRequest) (registrationPlan, error) {
+	var p registrationPlan
+	previous, err := registrationKey(entries, request.ID, route)
 	if err != nil {
-		return old, exists, false, err
+		return p, err
 	}
-	if exists && !ownedBy(old, request.ID, a.ID()) {
-		return old, exists, false, errors.New("Refusing to modify an external MCP entry")
+	p.previous = previous
+	p.old, p.exists = entries[previous]
+	if p.exists && !ownedBy(p.old, request.ID, route) {
+		return p, errors.New("Refusing to modify an external MCP entry")
 	}
-	done := (!request.Enabled && !exists) || (request.Enabled && exists && (!request.UpgradeRoute || len(old.Args) == 3 && old.Args[2] == a.ID()) && samePath(old.Command, request.Executable) && (old.Enabled == nil || *old.Enabled))
-	return old, exists, done, nil
+	if !request.Enabled {
+		p.key = previous
+		p.done = !p.exists
+		return p, nil
+	}
+	unchanged := p.exists && samePath(p.old.Command, request.Executable) && (p.old.Enabled == nil || *p.old.Enabled)
+	if unchanged && !request.UpgradeRoute && len(p.old.Args) == 2 {
+		p.done = true
+		return p, nil
+	}
+	p.key, err = newKey(entries, previous, request)
+	p.done = unchanged && len(p.old.Args) == 3 && p.key == previous
+	return p, err
 }
 func verifyRegistration(a ClientAdapter, request RegistrationRequest) error {
 	r, exists, err := a.Read(request.ID)

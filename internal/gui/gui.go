@@ -49,11 +49,11 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 	var credentialsChanged bool
 	var overview *compactView
 	var refreshOverview func()
-	enabled := widget.NewCheck("Enabled", nil)
+	enabled := widget.NewCheck(tr("Enabled"), nil)
 	clientResults := map[string]map[string]core.ClientResult{}
 	retryButtons := map[string]*indicatorAction{}
 	clientActions := map[string]*indicatorAction{}
-	changes := widget.NewLabel("Changes apply when you choose Save & Apply.")
+	changes := widget.NewLabel(tr("Changes apply when you choose Save & Apply."))
 	changes.Wrapping = fyne.TextWrapWord
 	type checkResult struct {
 		endpoint string
@@ -61,16 +61,16 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		ok       bool
 	}
 	checks := map[string]checkResult{}
-	serverLamp := newIndicator("Server not checked", neutralTone)
-	feedbackLamp := newIndicator("Ready", neutralTone)
+	serverLamp := newIndicator(tr("Server not checked"), neutralTone)
+	feedbackLamp := newIndicator(tr("Ready"), neutralTone)
 	name := widget.NewEntry()
-	name.SetPlaceHolder("My workspace")
+	name.SetPlaceHolder(tr("My workspace"))
 	endpoint := widget.NewEntry()
 	endpoint.SetPlaceHolder("https://mcp.example.com/mcp")
 	login := widget.NewEntry()
 	password := widget.NewPasswordEntry()
 	loadedEndpoint := ""
-	password.SetPlaceHolder("Leave blank to use saved password")
+	password.SetPlaceHolder(tr("Leave blank to use saved password"))
 	authLabels := map[string]string{core.AuthBasic: "Login & password", core.AuthBearer: "Bearer token", core.AuthAPIKey: "API key"}
 	authMethod := newAuthSelector([]string{"Login & password", "Bearer token", "API key"})
 	authMethod.SetSelected("Login & password")
@@ -101,7 +101,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 	codex := newHintCheck("ChatGPT & Codex", func() string { return guide.client("codex") })
 	desktop := newHintCheck("Claude Desktop", func() string { return guide.client("claude-desktop") })
 	chatgpt := newHintCheck("ChatGPT Plugin", func() string { return guide.client("chatgpt") })
-	status := widget.NewLabel("Add a connection, then test and connect.")
+	status := widget.NewLabel(tr("Add a connection, then test and connect."))
 	status.Truncation = fyne.TextTruncateEllipsis
 	feedbackHeading := widget.NewLabel("")
 	feedbackHeading.TextStyle = fyne.TextStyle{Bold: true}
@@ -125,7 +125,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 	}
 	var list *widget.List
 	var buttons []*widget.Button
-	pageTitle := canvas.NewText("New connection", ink)
+	pageTitle := canvas.NewText(tr("New connection"), ink)
 	pageTitle.TextSize = 22
 	pageTitle.TextStyle.Bold = true
 	clientLabels := map[string]*indicator{}
@@ -158,11 +158,11 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			summary = changes.Text
 		}
 		heading := status.Text
-		if formDirty() && !busy && feedbackLamp.label.Text == "Pending" {
+		if formDirty() && !busy && feedbackLamp.label.Text == tr("Pending") {
 			heading = guide.text("Review your selection", "Перевірте вибір")
 		}
-		if savedProfile != nil && !savedProfile.Enabled && heading == "Saved connection" {
-			heading = guide.text("Profile disabled", "Профіль вимкнено")
+		if savedProfile != nil && !savedProfile.Enabled && heading == tr("Saved connection") {
+			heading = tr("Profile disabled")
 		}
 		feedbackHeading.SetText(heading)
 		detailSummary.SetText(summary)
@@ -202,9 +202,9 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			clientLabels[key].Set(guide.activityText(value), tone)
 			if retry := retryButtons[key]; retry != nil {
 				if hasResult && result.Err != nil && !formDirty() {
-					label := "Failed · Retry"
+					label := tr("Failed · Retry")
 					if value == "App not found" {
-						label = "Missing · Retry"
+						label = tr("Missing · Retry")
 					}
 					retry.indicator.Set(label, tone)
 					retry.Show()
@@ -218,39 +218,39 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			}
 		}
 		if !busy && !loading {
-			if formDirty() && (feedbackLamp.label.Text == "Applied" || feedbackLamp.label.Text == "Saved" || feedbackLamp.label.Text == "Editing") {
-				feedbackLamp.Set("Pending", amberTone)
-			} else if !formDirty() && feedbackLamp.label.Text == "Pending" {
-				feedbackLamp.Set("Saved", blueTone)
+			if formDirty() && (feedbackLamp.label.Text == tr("Applied") || feedbackLamp.label.Text == tr("Saved") || feedbackLamp.label.Text == tr("Editing")) {
+				feedbackLamp.Set(tr("Pending"), amberTone)
+			} else if !formDirty() && feedbackLamp.label.Text == tr("Pending") {
+				feedbackLamp.Set(tr("Saved"), blueTone)
 			}
 		}
 		if formDirty() {
-			changes.SetText(guide.text("Unsaved changes · choose Save & Apply.", "Є зміни. Натисніть Save & Apply."))
+			changes.SetText(guide.text("Unsaved changes · choose Save & Apply.", "Є зміни. Натисніть «Застосувати»."))
 			if savedProfile != nil && enabled.Checked && ((savedProfile.ChatGPT && !chatgpt.Checked && codex.Checked) || (savedProfile.Codex && !codex.Checked && chatgpt.Checked)) {
-				changes.SetText(guide.text("Save & Apply will replace the other OpenAI setup.", "Save & Apply замінить попередній спосіб підключення OpenAI."))
+				changes.SetText(guide.text("Save & Apply will replace the other OpenAI setup.", "«Застосувати» замінить попередній спосіб підключення OpenAI."))
 			}
 		} else if savedProfile != nil && !savedProfile.Enabled {
 			changes.SetText(guide.status("", "Disabled", false, core.ClientState{}, nil))
 		} else {
-			changes.SetText(guide.text("Select apps and choose Save & Apply. Click a status for help.", "Виберіть програми й натисніть Save & Apply. Натисніть статус для довідки."))
+			changes.SetText(guide.text("Select apps and choose Save & Apply. Click a status for help.", "Виберіть програми й натисніть «Застосувати». Натисніть статус для довідки."))
 		}
 		refreshOverview()
 	}
 
 	refreshServerLamp := func() {
 		if savedProfile != nil && !savedProfile.Enabled {
-			serverLamp.Set("Profile disabled", neutralTone)
+			serverLamp.Set(tr("Profile disabled"), neutralTone)
 			return
 		}
 		result, ok := checks[selected]
 		if ok && result.endpoint == endpoint.Text {
 			if result.ok {
-				serverLamp.Set("Verified · "+result.at.Format("15:04"), greenTone)
+				serverLamp.Set(tr("Verified · ")+result.at.Format("15:04"), greenTone)
 			} else {
-				serverLamp.Set("Check failed", redTone)
+				serverLamp.Set(tr("Check failed"), redTone)
 			}
 		} else {
-			serverLamp.Set("Server not checked", neutralTone)
+			serverLamp.Set(tr("Server not checked"), neutralTone)
 		}
 	}
 	invalidateCheck := func() {
@@ -260,10 +260,10 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		credentialsChanged = true
 		refreshStatus()
 		delete(checks, selected)
-		serverLamp.Set("Changes not checked", amberTone)
-		feedbackLamp.Set("Test required", amberTone)
-		status.SetText("Connection settings changed")
-		setDetails("Test the server to verify these settings. No background checks are performed.")
+		serverLamp.Set(tr("Changes not checked"), amberTone)
+		feedbackLamp.Set(tr("Test required"), amberTone)
+		status.SetText(tr("Connection settings changed"))
+		setDetails(tr("Test the server to verify these settings. No background checks are performed."))
 		if list != nil {
 			list.Refresh()
 		}
@@ -332,7 +332,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 	reload := func() {
 		cs, e := store.Load()
 		if e != nil {
-			dialog.ShowError(e, w)
+			dialog.ShowError(fmt.Errorf("%s", tr(e.Error())), w)
 			return
 		}
 		connections = cs
@@ -357,7 +357,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		authMethod.SetSelected("Login & password")
 		apiHeader.SetSelected("X-API-Key")
 		showCredentials(true)
-		pageTitle.Text = "New connection"
+		pageTitle.Text = tr("New connection")
 		pageTitle.Refresh()
 		name.SetText("")
 		endpoint.SetText("")
@@ -369,9 +369,9 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		chatgpt.SetChecked(false)
 		enabled.SetChecked(true)
 		setDetails("")
-		status.SetText("New connection")
-		serverLamp.Set("Server not checked", neutralTone)
-		feedbackLamp.Set("Ready", neutralTone)
+		status.SetText(tr("New connection"))
+		serverLamp.Set(tr("Server not checked"), neutralTone)
+		feedbackLamp.Set(tr("Ready"), neutralTone)
 		refreshStatus()
 	}
 	list = widget.NewList(func() int { return len(connections) }, func() fyne.CanvasObject {
@@ -379,15 +379,15 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 	}, func(id widget.ListItemID, o fyne.CanvasObject) {
 		row := o.(*profileRow)
 		c := connections[id]
-		text, tone := "Disabled", neutralTone
+		text, tone := tr("Disabled"), neutralTone
 		if c.Enabled {
-			text, tone = "Profile enabled", blueTone
+			text, tone = tr("Profile enabled"), blueTone
 		}
 		if result, ok := checks[c.ID]; ok && c.Enabled && result.endpoint == c.URL {
 			if result.ok {
-				text, tone = "Verified · "+result.at.Format("15:04"), greenTone
+				text, tone = tr("Verified · ")+result.at.Format("15:04"), greenTone
 			} else {
-				text, tone = "Check failed", redTone
+				text, tone = tr("Check failed"), redTone
 			}
 		}
 		row.set(c.Name, text, tone)
@@ -427,8 +427,8 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		chatgpt.SetChecked(c.ChatGPT)
 		enabled.SetChecked(c.Enabled)
 		setDetails("")
-		status.SetText("Saved connection")
-		feedbackLamp.Set("Saved", blueTone)
+		status.SetText(tr("Saved connection"))
+		feedbackLamp.Set(tr("Saved"), blueTone)
 		refreshServerLamp()
 		if !c.Enabled {
 			setDetails(guide.status("", "Disabled", false, core.ClientState{}, nil))
@@ -507,10 +507,10 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		id, url := selected, endpoint.Text
 		setBusy(true)
 		setDetails("")
-		status.SetText("Working…")
-		feedbackLamp.Set("In progress", amberTone)
+		status.SetText(tr("Working…"))
+		feedbackLamp.Set(tr("In progress"), amberTone)
 		if kind == "test" || kind == "connect" {
-			serverLamp.Set("Checking…", amberTone)
+			serverLamp.Set(tr("Checking…"), amberTone)
 		}
 		go func() {
 			s, d, e := job()
@@ -529,7 +529,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 				if e != nil {
 					status.SetText(guide.text("Action incomplete", "Дію не завершено"))
 					feedbackLamp.Set(guide.activityText(core.Attention), redTone)
-					message := e.Error()
+					message := tr(e.Error())
 					if kind == "test" || kind == "connect" {
 						if localized := core.IssueMessage(core.ConnectionIssue(e), guide.uk); localized != "" {
 							message = localized
@@ -540,14 +540,14 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 					dialog.ShowError(fmt.Errorf("%s", message), w)
 				} else {
 					status.SetText(s)
-					tone, label := blueTone, "Updated"
+					tone, label := blueTone, tr("Updated")
 					if kind == "test" || kind == "connect" {
-						tone, label = greenTone, "Verified"
+						tone, label = greenTone, tr("Verified")
 					}
 					if kind == "disconnect" || kind == "delete" {
 						tone, label = neutralTone, "Disabled"
 					}
-					feedbackLamp.Set(label, tone)
+					feedbackLamp.Set(tr(label), tone)
 					setDetails(d)
 					if after != nil {
 						after()
@@ -561,13 +561,13 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			})
 		}()
 	}
-	test := newHintButton("Test Server", testConnectionIcon, func() {
+	test := newHintButton(tr("Test Server"), testConnectionIcon, func() {
 		c, cred, e := snapshot()
 		if e != nil {
-			feedbackLamp.Set("Check settings", redTone)
-			status.SetText("Connection settings need attention")
-			setDetails(e.Error())
-			dialog.ShowError(e, w)
+			feedbackLamp.Set(tr("Check settings"), redTone)
+			status.SetText(tr("Connection settings need attention"))
+			setDetails(tr(e.Error()))
+			dialog.ShowError(fmt.Errorf("%s", tr(e.Error())), w)
 			return
 		}
 		var result core.ProbeResult
@@ -584,7 +584,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 				return "", "", e
 			}
 			result = r
-			return fmt.Sprintf("Authorization OK · MCP %s · %d tools", r.Protocol, len(r.Tools)), r.Server + "\n" + strings.Join(r.Tools, " · "), nil
+			return fmt.Sprintf(tr("Authorization OK · MCP %s · %d tools"), r.Protocol, len(r.Tools)), r.Server + "\n" + strings.Join(r.Tools, " · "), nil
 		}, func() {
 			verified = &result
 			checkedAt = time.Now()
@@ -604,12 +604,12 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		}
 		setDetails(text)
 		if !c.Enabled && failed > 0 {
-			status.SetText("Disabled · cleanup needed")
-			feedbackLamp.Set("Retry cleanup", amberTone)
-			details = guide.text("Close existing sessions and retry cleanup. See Details.", "Закрийте попередні сесії та повторіть очищення. Причина в Details.")
+			status.SetText(tr("Disabled · cleanup needed"))
+			feedbackLamp.Set(tr("Retry cleanup"), amberTone)
+			details = guide.text("Close existing sessions and retry cleanup. See Details.", "Закрийте попередні сесії та повторіть очищення. Причина в «Деталі».")
 		} else if failed > 0 {
-			status.SetText("Saved · some clients need attention")
-			feedbackLamp.Set("Retry available", amberTone)
+			status.SetText(tr("Saved · some clients need attention"))
+			feedbackLamp.Set(tr("Retry available"), amberTone)
 
 			for _, key := range core.ClientIDs {
 				r := clientResults[c.ID][key]
@@ -617,41 +617,41 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 					continue
 				}
 				if first, old := c.OpenAIChoice(); first == key && integrator.Inspect(old, c.ID).Registered {
-					details = guide.text("OpenAI switch failed. Previous setup kept. See Details.", "Зміну OpenAI не виконано. Попередній запис збережено. Див. Details.")
+					details = guide.text("OpenAI switch failed. Previous setup kept. See Details.", "Зміну OpenAI не виконано. Попередній запис збережено. Див. «Деталі».")
 				} else if r.On && !integrator.SetupAvailable(key) {
 					details = guide.missing(key)
 				} else {
-					details = core.ClientName(key) + " · " + r.Err.Error()
+					details = core.ClientName(key) + " · " + tr(r.Err.Error())
 				}
 				break
 			}
 		} else if !c.Enabled {
-			status.SetText("Profile disabled · client entries removed")
-			feedbackLamp.Set("Disabled", neutralTone)
-			details = "New adapter sessions are blocked. Close any existing client sessions."
+			status.SetText(tr("Profile disabled · client entries removed"))
+			feedbackLamp.Set(tr("Disabled"), neutralTone)
+			details = tr("New adapter sessions are blocked. Close any existing client sessions.")
 		} else {
 			status.SetText(guide.text("App settings saved", "Налаштування програм збережено"))
 			if !c.ChatGPT && !c.Codex && !c.Claude && !c.ClaudeDesktop {
-				status.SetText("Universal connection ready")
+				status.SetText(tr("Universal connection ready"))
 			}
-			feedbackLamp.Set("Applied", blueTone)
+			feedbackLamp.Set(tr("Applied"), blueTone)
 			if c.Codex && c.ChatGPT {
 				details = guide.text("Both OpenAI options are active. Choose one to avoid duplicate tools.", "Вибрано обидва способи OpenAI. Залиште один, щоб уникнути дублів.")
 			} else if c.ChatGPT {
 				details = guide.text("Restart ChatGPT and enable the plugin in a local chat.", "Перезапустіть ChatGPT та ввімкніть плагін у локальному чаті.")
 			} else {
 				if !c.Codex && !c.Claude && !c.ClaudeDesktop {
-					details = "Choose Connect… to set up another local app. Credentials stay in your vault."
+					details = tr("Choose Connect… to set up another local app. Credentials stay in your vault.")
 				} else {
 					details = guide.text("Restart your apps and open a new chat.", "Перезапустіть програми й відкрийте новий чат.")
 				}
 			}
 		}
 	}
-	save := newHintButton("Save & Apply", connectIcon, func() {
+	save := newHintButton(tr("Save & Apply"), connectIcon, func() {
 		c, cred, e := snapshot()
 		if e != nil {
-			dialog.ShowError(e, w)
+			dialog.ShowError(fmt.Errorf("%s", tr(e.Error())), w)
 			return
 		}
 		existing, findErr := store.Find(c.ID)
@@ -688,7 +688,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 				}
 			}
 			report = integrator.Apply(ctx, c)
-			return "Client settings applied", "", nil
+			return tr("Client settings applied"), "", nil
 		}, func() {
 			savedProfile = &c
 			credentialsChanged = false
@@ -711,7 +711,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 	}, guide.apply)
 
 	save.Importance = widget.HighImportance
-	edit := widget.NewButtonWithIcon("Edit credentials", theme.DocumentCreateIcon(), func() {
+	edit := widget.NewButtonWithIcon(tr("Edit credentials"), theme.DocumentCreateIcon(), func() {
 		if savedProfile == nil {
 			return
 		}
@@ -725,8 +725,8 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			credentialsChanged = false
 			loading = false
 			showCredentials(false)
-			status.SetText("Saved connection")
-			feedbackLamp.Set("Saved", blueTone)
+			status.SetText(tr("Saved connection"))
+			feedbackLamp.Set(tr("Saved"), blueTone)
 			setDetails(guide.text("Saved credentials retained.", "Збережені облікові дані залишилися без змін."))
 			refreshStatus()
 			refreshServerLamp()
@@ -741,12 +741,12 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		work("credentials", func() (string, string, error) {
 			var e error
 			cred, e = store.Vault.Get(id)
-			return "Editing connection", "", e
+			return tr("Editing connection"), "", e
 		}, func() {
 			loading = true
 			defer func() { loading = false }()
-			feedbackLamp.Set("Editing", blueTone)
-			details = guide.text("Save & Apply to keep your changes or Cancel edit to discard them.", "Натисніть Save & Apply для збереження або Cancel edit для скасування.")
+			feedbackLamp.Set(tr("Editing"), blueTone)
+			details = guide.text("Save & Apply to keep your changes or Cancel edit to discard them.", "Натисніть «Застосувати» для збереження або «Скасувати зміни» для скасування.")
 			authMethod.SetSelected(authLabels[core.AuthMode(cred.AuthType)])
 			apiHeader.SetSelected(headerLabel(cred.AuthHeader))
 			login.SetText(cred.Login)
@@ -763,13 +763,13 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			}
 		})
 	})
-	disconnect := widget.NewButtonWithIcon("Disconnect", disconnectIcon, func() {
+	disconnect := widget.NewButtonWithIcon(tr("Disconnect"), disconnectIcon, func() {
 		if selected == "" {
 			return
 		}
 		c, e := store.Find(selected)
 		if e != nil {
-			dialog.ShowError(e, w)
+			dialog.ShowError(fmt.Errorf("%s", tr(e.Error())), w)
 			return
 		}
 		var report core.ApplyReport
@@ -778,7 +778,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			defer cancel()
 			var err error
 			report, err = store.DisableClients(ctx, integrator, c)
-			return "Disconnected", "Saved credentials retained for reconnecting.", err
+			return tr("Disconnected"), tr("Saved credentials retained for reconnecting."), err
 		}, func() {
 			c.Enabled = false
 			loading = true
@@ -788,16 +788,16 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			showReport(c, report)
 		})
 	})
-	remove := widget.NewButtonWithIcon("Delete", deleteConnectionIcon, func() {
+	remove := widget.NewButtonWithIcon(tr("Delete"), deleteConnectionIcon, func() {
 		if selected == "" {
 			return
 		}
 		c, e := store.Find(selected)
 		if e != nil {
-			dialog.ShowError(e, w)
+			dialog.ShowError(fmt.Errorf("%s", tr(e.Error())), w)
 			return
 		}
-		dialog.ShowConfirm("Delete connection?", "Remove this connection, client integrations and its system credentials?", func(ok bool) {
+		dialog.ShowConfirm(tr("Delete connection?"), tr("Remove this connection, client integrations and its system credentials?"), func(ok bool) {
 			if !ok {
 				return
 			}
@@ -806,13 +806,13 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 					return "", "", e
 				}
 				e := store.Remove(c.ID)
-				return "Connection deleted", "", e
+				return tr("Connection deleted"), "", e
 			}, clear)
 		}, w)
 	})
 	confirmDiscard := func(next func()) {
 		if formDirty() {
-			dialog.ShowConfirm("Discard unsaved changes?", "Your edits have not been applied. Discard them and continue?", func(ok bool) {
+			dialog.ShowConfirm(tr("Discard unsaved changes?"), tr("Your edits have not been applied. Discard them and continue?"), func(ok bool) {
 				if ok {
 					next()
 				}
@@ -848,7 +848,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			return
 		}
 		selectionPending = true
-		dialog.ShowConfirm("Discard unsaved changes?", "Your edits have not been applied. Discard them and open another connection?", func(ok bool) {
+		dialog.ShowConfirm(tr("Discard unsaved changes?"), tr("Your edits have not been applied. Discard them and open another connection?"), func(ok bool) {
 			selectionPending = false
 			if !ok || busy {
 				return
@@ -859,7 +859,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 			restoringSelection = false
 		}, w)
 	}
-	add := widget.NewButtonWithIcon("Add Connection", theme.ContentAddIcon(), func() {
+	add := widget.NewButtonWithIcon(tr("Add Connection"), theme.ContentAddIcon(), func() {
 		confirmDiscard(func() { list.UnselectAll(); clear() })
 	})
 	buttons = []*widget.Button{&test.Button, &save.Button, edit, disconnect, remove, add}
@@ -875,6 +875,20 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		if err != nil {
 			dialog.ShowInformation(core.ClientName(key), err.Error(), w)
 			return
+		}
+		if guide.uk {
+			settings.Title = core.ClientName(key) + " · Налаштування MCP"
+			settings.ActionLabel = tr(settings.ActionLabel)
+			switch key {
+			case "codex":
+				settings.Instructions = "У ChatGPT Desktop відкрийте Settings → MCP servers."
+			case "chatgpt":
+				settings.Instructions = "Відкрийте ChatGPT Desktop → Plugins → MCP Connect."
+			case "claude":
+				settings.Instructions = "Введіть /mcp у терміналі Claude Code, щоб перевірити сервери."
+			case "claude-desktop":
+				settings.Instructions = "Відкрийте Settings → Desktop app → Developer, щоб переглянути сервери й журнали."
+			}
 		}
 		settings.Instructions = hints[key] + "\n\n" + settings.Instructions
 		settings.OpenOnShow = false
@@ -901,12 +915,12 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 				keys = append(keys, old)
 			}
 			report = integrator.Apply(ctx, c, keys...)
-			return "Client settings applied", "", nil
+			return tr("Client settings applied"), "", nil
 		}, func() { showReport(c, report) })
 	}
 	clientRow := func(check *hintCheck, key string) fyne.CanvasObject {
 		clientLabels[key].label.Truncation = fyne.TextTruncateEllipsis
-		retry := newIndicatorAction(newIndicator("Retry", redTone), func() {
+		retry := newIndicatorAction(newIndicator(tr("Retry"), redTone), func() {
 			applyClient(key, false)
 		})
 		retry.indicator.label.Truncation = fyne.TextTruncateEllipsis
@@ -935,25 +949,25 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 	}
 
 	field := func(label string, entry fyne.CanvasObject) fyne.CanvasObject {
-		caption := canvas.NewText(label, ink)
+		caption := canvas.NewText(tr(label), ink)
 		caption.TextSize = 12
 		caption.TextStyle.Bold = true
 		return container.NewVBox(caption, entry)
 	}
-	credentialFields := container.NewGridWithColumns(2, field("Login", login), field("Password", password))
+	credentialFields := container.NewGridWithColumns(2, field(tr("Login"), login), field(tr("Password"), password))
 	refreshAuthFields = func() {
 		credentialFields.Layout = layout.NewGridLayoutWithColumns(2)
 		switch currentAuth() {
 		case core.AuthBearer:
 			credentialFields.Layout = layout.NewGridLayoutWithColumns(1)
-			password.SetPlaceHolder("Enter token, or leave blank to keep the saved token")
+			password.SetPlaceHolder(tr("Enter token, or leave blank to keep the saved token"))
 			credentialFields.Objects = []fyne.CanvasObject{field("Bearer token", password)}
 		case core.AuthAPIKey:
-			password.SetPlaceHolder("Leave blank to keep the saved key")
-			credentialFields.Objects = []fyne.CanvasObject{field("API key header", apiHeader), field("API key", password)}
+			password.SetPlaceHolder(tr("Leave blank to keep the saved key"))
+			credentialFields.Objects = []fyne.CanvasObject{field(tr("API key header"), apiHeader), field("API key", password)}
 		default:
-			password.SetPlaceHolder("Leave blank to use saved password")
-			credentialFields.Objects = []fyne.CanvasObject{field("Login", login), field("Password", password)}
+			password.SetPlaceHolder(tr("Leave blank to use saved password"))
+			credentialFields.Objects = []fyne.CanvasObject{field(tr("Login"), login), field(tr("Password"), password)}
 		}
 		credentialFields.Refresh()
 	}
@@ -962,14 +976,14 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		if show {
 			authMethod.Show()
 			credentialFields.Show()
-			edit.SetText("Cancel edit")
+			edit.SetText(tr("Cancel edit"))
 		} else {
 			for _, b := range authMethod.buttons {
 				b.hint.leave()
 			}
 			authMethod.Hide()
 			credentialFields.Hide()
-			edit.SetText("Edit credentials")
+			edit.SetText(tr("Edit credentials"))
 		}
 		if savedProfile == nil || (show && strings.TrimSpace(endpoint.Text) != savedProfile.URL) {
 			edit.Hide()
@@ -978,29 +992,29 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		}
 	}
 	fields := container.NewVBox(
-		container.NewGridWithColumns(2, field("Connection name", name), field("Server HTTPS URL", endpoint)), authMethod, credentialFields)
-	title := canvas.NewText("Connection settings", ink)
+		container.NewGridWithColumns(2, field(tr("Connection name"), name), field(tr("Server HTTPS URL"), endpoint)), authMethod, credentialFields)
+	title := canvas.NewText(tr("Connection settings"), ink)
 	title.TextSize = 16
 	title.TextStyle.Bold = true
 	headerAction := container.NewThemeOverride(edit, &headerActionTheme{Theme: a.Settings().Theme()})
 	settingsCard := panel(container.NewVBox(container.NewBorder(nil, nil, title, headerAction), fields), 8)
-	clientCards := []fyne.CanvasObject{appCard("OpenAI", "Automatic", clientRow(codex, "codex"), clientRow(chatgpt, "chatgpt")), appCard("Anthropic", "Automatic", clientRow(desktop, "claude-desktop"), clientRow(claude, "claude"))}
-	clientsTitle := canvas.NewText("Connect your apps", ink)
+	clientCards := []fyne.CanvasObject{appCard("OpenAI", tr("Automatic"), clientRow(codex, "codex"), clientRow(chatgpt, "chatgpt")), appCard("Anthropic", tr("Automatic"), clientRow(desktop, "claude-desktop"), clientRow(claude, "claude"))}
+	clientsTitle := canvas.NewText(tr("Connect your apps"), ink)
 	clientsTitle.TextSize = 16
 	clientsTitle.TextStyle.Bold = true
-	connectionHelp := widget.NewButtonWithIcon("How to connect", theme.HelpIcon(), func() {
+	connectionHelp := widget.NewButtonWithIcon(tr("How to connect"), theme.HelpIcon(), func() {
 		section := func(title, body string) *widget.AccordionItem {
 			text := widget.NewLabel(body)
 			text.Wrapping = fyne.TextWrapWord
 			return widget.NewAccordionItem(title, text)
 		}
 		basics := widget.NewAccordion(
-			section(guide.text("Connect once", "Як підключитися"), guide.text("Select the apps you use. Choose Save & Apply, then restart them. Click a status for help. Use Retry if setup fails.", "Виберіть програми, натисніть Save & Apply та перезапустіть їх. Натисніть статус для довідки або Retry після помилки.")+"\n\nTest Server — "+guide.test()+"\n\nSave & Apply — "+guide.apply()),
+			section(guide.text("Connect once", "Як підключитися"), guide.text("Select the apps you use. Choose Save & Apply, then restart them. Click a status for help. Use Retry if setup fails.", "Виберіть програми, натисніть «Застосувати» та перезапустіть їх. Натисніть статус для довідки або «Повторити» після помилки.")+"\n\n"+tr("Test Server")+" — "+guide.test()+"\n\n"+tr("Save & Apply")+" — "+guide.apply()),
 			section("OpenAI", guide.client("codex")+"\n\nChatGPT Plugin — "+guide.client("chatgpt")),
 			section("Anthropic", "Claude Desktop — "+guide.client("claude-desktop")+"\n\nClaude Code CLI — "+guide.client("claude")),
 			section(guide.text("Web & mobile", "Браузер і телефон"), guide.text("Local setup applies to this computer. Web and mobile chats need a remote integration.", "Локальні налаштування діють на цьому комп’ютері. Для браузера та телефона потрібне віддалене підключення.")))
 		basics.Open(0)
-		popup := newAppDialog("How to connect", container.NewVScroll(basics), w)
+		popup := newAppDialog(tr("How to connect"), container.NewVScroll(basics), w)
 		popup.Resize(fyne.NewSize(620, 440))
 		popup.Show()
 	})
@@ -1072,24 +1086,27 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 		aboutLogo := canvas.NewImageFromResource(brandIcon)
 		aboutLogo.FillMode = canvas.ImageFillContain
 		aboutLogo.SetMinSize(fyne.NewSize(48, 48))
-		identity := container.NewHBox(aboutLogo, container.NewVBox(title, widget.NewLabel("Version "+core.Version)))
+		identity := container.NewHBox(aboutLogo, container.NewVBox(title, widget.NewLabel(tr("Version ")+core.Version)))
 		credit := widget.NewHyperlink("SeredaLabs", &url.URL{Scheme: "https", Host: "github.com", Path: "/SeredaLabs"})
 		credit.TextStyle.Bold = true
-		docs := widget.NewHyperlink("Documentation", &url.URL{Scheme: "https", Host: "github.com", Path: "/SeredaLabs/mcp-connect"})
-		maintenance := widget.NewLabel(fmt.Sprintf("Saved connections with integrations enabled: %d.\n\nClose the app and existing client sessions before updating. Disconnect each connection before uninstalling. After moving the app or switching from a portable copy, use Save & Apply from its permanent location to repair adapter paths. Uninstalling preserves profiles and vault secrets; Delete in the app removes a saved connection and its secret.", active))
+		docs := widget.NewHyperlink(tr("Documentation"), &url.URL{Scheme: "https", Host: "github.com", Path: "/SeredaLabs/mcp-connect"})
+		if guide.uk {
+			docs.URL.Path += "/blob/main/docs/INSTALL.uk.md"
+		}
+		maintenance := widget.NewLabel(fmt.Sprintf(tr("Saved connections with integrations enabled: %d.\n\nClose the app and existing client sessions before updating. Disconnect each connection before uninstalling. After moving the app or switching from a portable copy, use Save & Apply from its permanent location to repair adapter paths. Uninstalling preserves profiles and vault secrets; Delete in the app removes a saved connection and its secret."), active))
 		maintenance.Wrapping = fyne.TextWrapWord
-		content := container.NewVBox(identity, updates.aboutContent(), widget.NewSeparator(), container.NewHBox(widget.NewLabel("Made & designed by"), credit), docs,
-			widget.NewAccordion(widget.NewAccordionItem("Moving, updating & removing", maintenance)))
-		popup := newAppDialog("About MCP Connect", container.NewVScroll(content), w)
+		content := container.NewVBox(identity, updates.aboutContent(), widget.NewSeparator(), container.NewHBox(widget.NewLabel(tr("Made & designed by")), credit), docs,
+			widget.NewAccordion(widget.NewAccordionItem(tr("Moving, updating & removing"), maintenance)))
+		popup := newAppDialog(tr("About MCP Connect"), container.NewVScroll(content), w)
 		popup.Resize(fyne.NewSize(560, 480))
 		popup.Show()
 	})
 	aboutButton.Importance = widget.LowImportance
 	brandRow := container.NewBorder(nil, nil, container.NewHBox(logo, brand), aboutButton)
-	sidebarTop := container.NewVBox(brandRow, spacer(10), widget.NewLabelWithStyle("CONNECTIONS", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
+	sidebarTop := container.NewVBox(brandRow, spacer(10), widget.NewLabelWithStyle(tr("CONNECTIONS"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
 	versionNote := canvas.NewText("MCP Connect · v"+core.Version, neutralTone)
 	versionNote.TextSize = 11
-	signature := canvas.NewText("Made & designed by", neutralTone)
+	signature := canvas.NewText(tr("Made & designed by"), neutralTone)
 	signature.TextSize = 11
 	author := widget.NewHyperlink("SeredaLabs", &url.URL{Scheme: "https", Host: "github.com", Path: "/SeredaLabs"})
 	author.TextStyle = fyne.TextStyle{Bold: true}
@@ -1122,7 +1139,7 @@ func makeWindow(a fyne.App, store *core.Store, integrator *core.Integrator, moni
 
 	w.SetCloseIntercept(func() {
 		if busy {
-			dialog.ShowInformation("Action in progress", "Wait for the current action to finish before closing.", w)
+			dialog.ShowInformation(tr("Action in progress"), tr("Wait for the current action to finish before closing."), w)
 			return
 		}
 		confirmDiscard(func() {

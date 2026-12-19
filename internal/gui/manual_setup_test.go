@@ -30,7 +30,7 @@ func TestManualSetupActionsStayOutsideCodeScroll(t *testing.T) {
 	var copy, close *widget.Button
 	var inspect func(fyne.CanvasObject, bool)
 	inspect = func(o fyne.CanvasObject, inScroll bool) {
-		if button, ok := o.(*widget.Button); ok && (button.Text == "Copy configuration" || button.Text == "Copy JSON entry" || button.Text == systemGuidance().text("Close", "Закрити")) {
+		if button, ok := o.(*widget.Button); ok && (button.Text == tr("Copy configuration") || button.Text == tr("Copy JSON entry") || button.Text == systemGuidance().text("Close", "Закрити")) {
 			if inScroll {
 				t.Error("setup action hidden inside scroll content")
 			}
