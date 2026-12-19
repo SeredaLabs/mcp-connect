@@ -129,6 +129,19 @@ func TestChatGPTInstalledCLIIsolated(t *testing.T) {
 	if !bytes.Contains(manifest, []byte(c.Name)) {
 		t.Fatal("missing friendly profile name")
 	}
+	// Reinstallation must refresh the visible server key, preserving profile ID.
+	c.Name = "Склад Київ PROD"
+	if err := i.Sync(ctx, c); err != nil {
+		t.Fatal("rename installed server", err)
+	}
+	receipt, _, err := fixtureChatGPT(i).pluginOwner(c.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, renamed, present, err := readPluginMCP(filepath.Join(receipt.InstalledPath, ".mcp.json"), c.ID)
+	if err != nil || !present || key != "sklad-kyyiv-prod" || !owned(renamed, c.ID) {
+		t.Fatal("installed server name or identity", key, renamed, err)
+	}
 	i.Executable = filepath.Join(home, "Moved App", "connect")
 	if err := i.Sync(ctx, c); err != nil {
 		t.Fatal("moved executable repair", err)
@@ -137,7 +150,15 @@ func TestChatGPTInstalledCLIIsolated(t *testing.T) {
 	if err != nil || !ok || r.Command != i.Executable {
 		t.Fatal("stale installed cache", err)
 	}
-	// Switching to Codex-only removes the shared plugin and restores a direct entry.
+	// Moving from a legacy pair to either single mode must leave just one entry.
+	c.Codex = false
+	if err := i.Sync(ctx, c); err != nil {
+		t.Fatal("plugin-only setup", err)
+	}
+	if i.Inspect("codex", c.ID).Registered || !i.Inspect("chatgpt", c.ID).Registered {
+		t.Fatal("expected only plugin")
+	}
+	c.Codex = true
 	c.ChatGPT = false
 	if err := i.Sync(ctx, c); err != nil {
 		t.Fatal(err)
@@ -148,7 +169,15 @@ func TestChatGPTInstalledCLIIsolated(t *testing.T) {
 	if _, ok, err := i.Read("codex", c.ID); err != nil || !ok {
 		t.Fatal("direct Codex missing", err)
 	}
+	c.Codex = false
 	c.ChatGPT = true
+	if err := i.Sync(ctx, c); err != nil {
+		t.Fatal("direct to plugin switch", err)
+	}
+	if i.Inspect("codex", c.ID).Registered || !i.Inspect("chatgpt", c.ID).Registered {
+		t.Fatal("direct entry duplicated plugin")
+	}
+	c.Codex = true
 	if err := i.Sync(ctx, c); err != nil {
 		t.Fatal(err)
 	}

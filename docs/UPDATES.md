@@ -4,9 +4,25 @@
 
 [← Overview](../README.md) · [Security](../SECURITY.md)
 
-## Updating to 0.4.14
+## Updating to 0.4.18
 
-[0.4.14 Preview](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.14) preserves existing profiles, credentials and registration IDs. The adapter refactor needs no manual data migration or recreation of connections. Versions 0.4.11 and newer can detect published Preview releases through the built-in updater. If the executable stays at the same installed path, no registration repair is needed; after a path change, use **Save & Apply**.
+For an older entry, choose **Configured → Enable live status** and restart the client. New registrations use a readable profile name such as `smartlogistic-dev`. Clients decide whether to display the supplied icon and publisher information. ChatGPT and Codex share one status.
+
+**Connected** means the session is open. **Tools loaded** means the bridge delivered the final tool list page to the client. Individual chats can restrict available tools. Server verification is separate. Select a failed event in **Activity** for troubleshooting guidance.
+
+Local history includes timestamps, tool names and outcomes. Arguments and results are excluded. Deleting a profile removes its history. The interface follows your system language. Set `MCP_CONNECT_LANG` to `uk` or `en` before launch to override it.
+
+## Updating to 0.4.17
+
+Saved profiles show only the name and URL under Connection settings until you edit credentials or change the URL. ChatGPT Desktop and Codex can share one local MCP entry. The local plugin remains available as an alternative. English and Ukrainian hints explain setup, and separate indicators show server access and app configuration. Profiles with both OpenAI options keep both until you change the selection. Use **Save & Apply** if you move the app. The status panel expands when space allows and switches to one line in smaller windows.
+
+## Updating to 0.4.16
+
+[0.4.16 Preview](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.16) includes security fixes in Go 1.27.5 and `golang.org/x/net` v0.64.0. If you use 0.4.15, install the update in the same location and restart your AI clients. No profile migration or reconfiguration is needed.
+
+## Updating to 0.4.15
+
+[0.4.15 Preview](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.15) preserves existing profiles, credentials and registration IDs. No manual profile migration or recreation of connections is needed. The ChatGPT plugin now uses the connection name; technical IDs stay unchanged. Use Save & Apply after upgrading to refresh existing plugin names. Older MCP Connect versions may report these renamed plugins as not registered. Profiles without selected automatic clients can stay enabled for manual setup. Versions 0.4.11 and newer can detect published Preview releases through the built-in updater. If the executable stays at the same installed path, no path repair is needed; after a path change, use **Save & Apply**.
 
 ## 🖥️ In the app
 

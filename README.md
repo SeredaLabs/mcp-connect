@@ -5,7 +5,7 @@
 </h1>
 
 [![Build](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml)
-[![Preview](https://img.shields.io/badge/release-0.4.14%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
+[![Preview](https://img.shields.io/badge/release-0.4.18%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-blue)](#platforms)
 [![License](https://img.shields.io/badge/license-MIT-purple)](LICENSE)
 
@@ -19,19 +19,15 @@ MCP Connect is a compact desktop utility for connecting AI clients to HTTPS MCP 
 
 ## 🆕 Current release
 
-[**0.4.14 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.14) hardens adapter isolation with ID-based registration, an independent shared OpenAI backend, clearer setup errors and contract tests in CI. Profile formats, registration IDs, Save & Apply and per-client Retry remain compatible. Existing connections do not need to be recreated. See [updates](docs/UPDATES.md) for installation and [integration architecture](docs/INTEGRATIONS.md) for the developer contract.
+[**0.4.18 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.18) Open **Details** to check the server and app sessions or **Activity** to review tool calls and recent failures. Network errors now include guidance on when to check a VPN.
 
 <a id="see-it-in-action"></a>
 
-## 🎬 See it in action
+## 🎬 MCP Connect 0.4.18 in action
 
-![MCP Connect — connection profile, three authentication methods and AI client selection](assets/demo/mcp-connect-preview.gif)
+![A demo profile showing the three authentication options, selecting Claude Desktop and choosing Save & Apply](assets/demo/mcp-connect-0.4.18-en.gif)
 
-Connection profiles → login & password / Bearer token / API key → AI client selection. The GIF loops automatically; server addresses and credential fields are blurred. Demonstration data only, without a live server connection.
-
-The demo was recorded with version 0.4.4. The current interface has an updated icon, separate **About MCP Connect** and **How to connect** dialogs, per-client Retry, aligned registration badges and hints on hover.
-
-[▶ Watch or download the full MP4 demo](assets/demo/mcp-connect-demo.mp4)
+The demo adds Claude Desktop to a saved ChatGPT and Codex profile. **Save & Apply** changes the local setup status from **Pending** to **Configured**. To check server access and see available tools, choose **Test Server**, then **Details**.
 
 <a id="why-mcp-connect"></a>
 
@@ -54,7 +50,11 @@ The demo was recorded with version 0.4.4. The current interface has an updated i
 5. Select your installed clients, then **Test Server** and **Save & Apply**.
 6. Restart the clients and start a new chat.
 
-**Test Server** checks the MCP handshake and lists tools without invoking business tools. Click a client status badge to open its settings or setup guidance. **How to connect** beside **Connect your apps** opens the connection guide. Hover over a client or authentication mode for a contextual hint about scope, next steps and credentials. The **ⓘ** button beside the app name opens **About MCP Connect**, with the version, author, documentation and app-maintenance guidance.
+**If the server is unreachable.** For an internal server, connect to your company VPN if required. Check the HTTPS address and run **Test Server** again. This lists tools without executing business operations. For HTTP 401, check your credentials. For HTTP 403, ask your administrator to check access permissions.
+
+**Saved profiles.** Credentials stay hidden until you choose **Edit credentials** or change the address. Select **How to connect** or hover over a status for guidance. The **ⓘ** button opens **About MCP Connect**.
+
+**Manual setup.** Save the profile with **Enabled** checked. For VS Code, choose **Get config** and select Copilot or the legacy Local format. For another app, choose **Connect…** and copy the command and arguments without secrets. You can leave all automatic app checkboxes clear.
 
 <a id="supported-clients"></a>
 
@@ -62,12 +62,12 @@ The demo was recorded with version 0.4.4. The current interface has an updated i
 
 | Provider | Client | Connection |
 |---|---|---|
-| OpenAI | Codex | Local MCP registration through its installed CLI |
-| OpenAI | ChatGPT Desktop | Local plugin in a chat with local execution |
+| OpenAI | ChatGPT & Codex | One local MCP entry shared by ChatGPT Desktop and Codex on the same host |
+| OpenAI | ChatGPT Plugin | Optional alternative for local chats using the plugin menu |
 | Anthropic | Claude Desktop | Local desktop MCP configuration |
-| Anthropic | Claude Code | Local MCP registration through its installed CLI |
+| Anthropic | Claude Code CLI | Local MCP registration through its installed CLI |
 
-Each client has its own OS support and availability. The ChatGPT integration needs a compatible bundled or installed Codex CLI. AI clients are installed separately; an npm-installed client CLI may need Node even though MCP Connect itself does not. A local plugin does not automatically appear in ordinary browser or mobile chats.
+Each client has its own OS support and availability. The ChatGPT integration needs a compatible bundled or installed Codex CLI. AI clients are installed separately; an npm-installed client CLI may need Node even though MCP Connect itself does not. A local plugin does not automatically appear in ordinary browser or mobile chats. The ChatGPT plugin uses the connection name for display; its MCP server key uses a compatible lowercase form (spaces become hyphens, Ukrainian is transliterated). The internal profile ID and saved credentials stay unchanged when renamed. Apply the connection again to update an existing installation.
 
 <a id="platforms"></a>
 
@@ -122,27 +122,25 @@ install -Dm644 mcp-connect.desktop "$HOME/.local/share/applications/mcp-connect.
 
 | Indicator | Meaning |
 |---|---|
-| **Registered** · blue | Local registration exists; restart the client to load it |
-| **Verified** · green | The last explicit server check succeeded |
-| **Test required** · amber | Settings changed or need checking |
-| **Not registered** · grey or amber | No direct registration exists; amber when the client is selected |
-| **Via OpenAI plugin** · blue | Codex sees the shared plugin without a direct entry |
-| **Repair needed** · amber | The registration points to a different application path; use Save & Apply |
-| **Disabled in client** · amber | The entry exists but is disabled in the client's configuration |
-| **Will be added / Will be removed** · amber | A client choice has not been applied |
-| **Registered · will remove** · amber | An existing entry is not selected; applying will remove it |
-| **Needs attention** · red | The last client action failed; open Details and use Retry |
-| **Check settings** · red | Configuration inspection failed or found an external entry |
-| **Cleanup needed** · amber | The profile is disabled but a client entry remains; retry cleanup |
+| **Configured** · blue | Local entry verified. Restart the app and check its tools |
+| **Verified** · green | The last server check succeeded |
+| **Not selected** · grey | This setup option is off |
+| **Pending** · amber | Choose **Save & Apply** to add, remove or repair the entry after moving MCP Connect |
+| **App not found** · amber | Check the installation of the app or its CLI |
+| **Setup failed** · red | Open **Details**, resolve the issue and use **Retry** beside the app |
 | **Disabled** · grey | The saved profile is inactive; new adapter sessions are blocked |
 
-Checkboxes select where to register a server; changes take effect only with **Save & Apply**. Status badges report registration separately from the last server check. Changing only client choices or the profile name does not contact the MCP server or read credentials. New endpoints and credential changes are checked before saving. Failed client actions have an individual **Retry** button; successful actions are retained. Details shows each client's result.
+Checkboxes select where to register a server; changes take effect only with **Save & Apply**. Status badges report registration separately from the last server check. Changing only client choices or the profile name does not contact the MCP server or read credentials. New endpoints and credential changes are checked before saving. Failed client actions have an individual **Retry** button; successful actions are retained. Details shows each client's result and the most recent server check.
 
-Codex keeps a direct MCP registration for local app, CLI and IDE use. ChatGPT Desktop installs a local-execution plugin, which may also appear in Codex. If both entries appear in a Codex session, enable only one there. Claude Code registration applies across this user's projects. The Claude Desktop JSON integration applies to local desktop chat, not Cowork or claude.ai.
+Choose **ChatGPT & Codex** or **ChatGPT Plugin**. MCP Connect verifies the replacement before removing the previous setup. Older profiles with both options retain them until you change the selection. Choose **Claude Desktop** for desktop chat and local Code tabs. Add **Claude Code CLI** for separate terminal sessions. Hover over an app or status for guidance in English or Ukrainian based on your system language.
 
-**Disconnect** disables the saved profile before removing client entries. If cleanup fails, new adapter sessions remain blocked and cleanup can be retried. Existing sessions must still be closed. Unchecking every client on an existing profile and applying also disables it. Unsaved edits are protected by a discard prompt when switching profiles or closing.
+**Disconnect** disables the saved profile before removing client entries. If cleanup fails, new adapter sessions remain blocked and cleanup can be retried. Existing sessions must still be closed. An enabled profile can still be used manually with every app unchecked. Unsaved edits are protected by a discard prompt when switching profiles or closing.
 
-Indicators are not continuous monitoring. **Registered** does not confirm that the client has loaded tools, and **Verified** does not certify the AI-client version. Restart clients to end existing adapter sessions after disconnecting.
+For an older entry, choose **Configured → Enable live status** and restart the client. New registrations use a readable profile name such as `smartlogistic-dev`. Clients decide whether to display the supplied icon and publisher information. ChatGPT and Codex share one status.
+
+**Connected** means the session is open. **Tools loaded** means the bridge delivered the final tool list page to the client. Individual chats can restrict available tools. Server verification is separate. Select a failed event in **Activity** for troubleshooting guidance.
+
+Local history includes timestamps, tool names and outcomes. Arguments and results are excluded. Deleting a profile removes its history. The interface follows your system language. Set `MCP_CONNECT_LANG` to `uk` or `en` before launch to override it.
 
 <a id="credentials-and-security"></a>
 

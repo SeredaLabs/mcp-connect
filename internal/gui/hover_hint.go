@@ -28,6 +28,9 @@ func (*hintLayerLayout) MinSize([]fyne.CanvasObject) fyne.Size { return fyne.New
 func (*hintLayerLayout) Layout([]fyne.CanvasObject, fyne.Size) {}
 
 func (h *hoverHint) enter(owner fyne.CanvasObject) {
+	if h.text == nil || h.layer == nil {
+		return
+	}
 	h.leave()
 	revision := h.revision
 	h.timer = time.AfterFunc(450*time.Millisecond, func() {

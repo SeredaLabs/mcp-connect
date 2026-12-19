@@ -17,14 +17,14 @@ import (
 // Render adapter-provided guidance without knowing client registration details.
 func showClientSettings(a fyne.App, w fyne.Window, settings core.ClientSettings) {
 	configPath := settings.ConfigPath
-	openConfig := widget.NewButtonWithIcon("Configuration file", theme.DocumentIcon(), func() {
+	openConfig := widget.NewButtonWithIcon(systemGuidance().text("Open file", "Відкрити файл"), theme.DocumentIcon(), func() {
 		info, err := os.Stat(configPath)
 		if os.IsNotExist(err) {
-			dialog.ShowInformation("Configuration file", "No configuration file yet. Select this app and use Save & Connect first.", w)
+			dialog.ShowInformation(tr("Configuration file"), tr("No configuration file yet. Select this app and use Save & Apply first."), w)
 			return
 		}
 		if err != nil || info.IsDir() {
-			dialog.ShowInformation("Configuration file", "Cannot open this app's configuration file. Check its installation and file permissions.", w)
+			dialog.ShowInformation(tr("Configuration file"), tr("Cannot open this app's configuration file. Check its installation and file permissions."), w)
 			return
 		}
 		path := filepath.ToSlash(configPath)
@@ -32,7 +32,7 @@ func showClientSettings(a fyne.App, w fyne.Window, settings core.ClientSettings)
 			path = "/" + path
 		}
 		if err := a.OpenURL(&url.URL{Scheme: "file", Path: path}); err != nil {
-			dialog.ShowInformation("Configuration file", "Open this file in your editor: "+configPath, w)
+			dialog.ShowInformation(tr("Configuration file"), tr("Open this file in your editor: ")+configPath, w)
 		}
 	})
 	openConfig.Importance = widget.LowImportance
@@ -45,13 +45,16 @@ func showClientSettings(a fyne.App, w fyne.Window, settings core.ClientSettings)
 	if settings.URL != nil {
 		openDesktop = func() {
 			if err := a.OpenURL(settings.URL); err != nil {
-				instructions.SetText("Could not open the app. " + settings.Instructions)
+				instructions.SetText(tr("Could not open the app. ") + settings.Instructions)
 			}
 		}
 		primary = widget.NewButtonWithIcon(settings.ActionLabel, theme.NavigateNextIcon(), openDesktop)
 	}
 	primary.Importance = widget.HighImportance
-	popup := dialog.NewCustom(title, "Close", container.NewVBox(instructions, container.NewHBox(primary, openConfig)), w)
+	if configPath == "" {
+		openConfig.Hide()
+	}
+	popup := newAppDialog(title, container.NewVScroll(instructions), w, primary, openConfig)
 	popup.Resize(fyne.NewSize(540, 300))
 	popup.Show()
 	if openDesktop != nil && settings.OpenOnShow {

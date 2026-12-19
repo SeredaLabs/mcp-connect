@@ -30,7 +30,7 @@ func newAuthSelector(options []string) *authSelector {
 		case "API key":
 			icon = apiKeyIcon
 		}
-		button := newHintButton(value, icon, func() { s.SetSelected(value) }, func() string {
+		button := newHintButton(tr(value), icon, func() { s.SetSelected(value) }, func() string {
 			switch value {
 			case "Bearer token":
 				return authenticationHint("bearer")

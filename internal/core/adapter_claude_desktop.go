@@ -45,7 +45,8 @@ func findClaudeDesktop() string {
 // Claude Desktop has no registration CLI. Update only our owned mcpServers key
 // while retaining all other JSON values, and reject malformed/concurrently
 // modified files. There are no credentials in the entry written here.
-func (i *ClaudeDesktopAdapter) setDesktop(id string, on bool, executable string) error {
+func (i *ClaudeDesktopAdapter) setDesktop(request RegistrationRequest) error {
+	id, on, executable := request.ID, request.Enabled, request.Executable
 	path := i.configPath
 	if path == "" {
 		return errors.New("Claude Desktop configuration path is unavailable")
@@ -67,9 +68,23 @@ func (i *ClaudeDesktopAdapter) setDesktop(id string, on bool, executable string)
 			}
 		}
 	}
-	if raw, exists := servers[id]; exists {
+	entries := map[string]Registration{}
+	for key, raw := range servers {
 		var r desktopRegistration
-		if json.Unmarshal(raw, &r) != nil || !owned(Registration(r), id) {
+		_ = json.Unmarshal(raw, &r)
+		entries[key] = Registration(r)
+	}
+	oldKey, err := registrationKey(entries, id, i.ID())
+	if err != nil {
+		return err
+	}
+	key, err := newKey(entries, oldKey, request)
+	if err != nil {
+		return err
+	}
+	if raw, exists := servers[oldKey]; exists {
+		var r desktopRegistration
+		if json.Unmarshal(raw, &r) != nil || !ownedBy(Registration(r), id, "claude-desktop") {
 			return errors.New("Refusing to modify an external Claude Desktop MCP entry")
 		}
 	}
@@ -77,10 +92,11 @@ func (i *ClaudeDesktopAdapter) setDesktop(id string, on bool, executable string)
 		if !filepath.IsAbs(executable) {
 			return errors.New("Application path must be absolute")
 		}
-		b, _ := json.Marshal(desktopRegistration{Command: executable, Args: []string{"serve", id}})
-		servers[id] = b
+		b, _ := json.Marshal(desktopRegistration{Command: executable, Args: []string{"serve", id, "claude-desktop"}})
+		delete(servers, oldKey)
+		servers[key] = b
 	} else {
-		delete(servers, id)
+		delete(servers, oldKey)
 	}
 	b, _ := json.Marshal(servers)
 	doc["mcpServers"] = b
@@ -104,7 +120,7 @@ func (i *ClaudeDesktopAdapter) setDesktop(id string, on bool, executable string)
 	if e != nil {
 		return e
 	}
-	if on && (!exists || !owned(r, id) || !samePath(r.Command, executable)) {
+	if on && (!exists || !ownedBy(r, id, "claude-desktop") || len(r.Args) != 3 || !samePath(r.Command, executable)) {
 		return errors.New("Claude Desktop registration verification failed")
 	}
 	if !on && exists {
@@ -131,56 +147,63 @@ func NewClaudeDesktopAdapter(host *Integrator, path string) *ClaudeDesktopAdapte
 func (i *ClaudeDesktopAdapter) ID() string     { return "claude-desktop" }
 func (i *ClaudeDesktopAdapter) Detect() string { return findClaudeDesktop() }
 func (i *ClaudeDesktopAdapter) Read(id string) (Registration, bool, error) {
+	entries, err := i.entries(id)
+	if err != nil {
+		return Registration{}, false, err
+	}
+	key, err := registrationKey(entries, id, i.ID())
+	r, ok := entries[key]
+	return r, ok, err
+}
+func (i *ClaudeDesktopAdapter) entries(id string) (map[string]Registration, error) {
 	if !idPattern.MatchString(id) {
-		return Registration{}, false, errors.New("Invalid integration ID")
+		return nil, errors.New("Invalid integration ID")
 	}
 	if i.configPath == "" {
-		return Registration{}, false, errors.New("Claude Desktop configuration path is unavailable")
+		return nil, errors.New("Claude Desktop configuration path is unavailable")
 	}
 	b, err := i.readFile(i.configPath)
 	if os.IsNotExist(err) {
-		return Registration{}, false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return Registration{}, false, errors.New("Cannot read client configuration")
+		return nil, errors.New("Cannot read client configuration")
 	}
 	var doc struct {
 		Servers map[string]desktopRegistration `json:"mcpServers"`
 	}
 	var object map[string]json.RawMessage
 	if json.Unmarshal(b, &object) != nil || object == nil || json.Unmarshal(b, &doc) != nil {
-		return Registration{}, false, errors.New("Claude configuration is invalid; nothing changed")
+		return nil, errors.New("Claude configuration is invalid; nothing changed")
 	}
 	if raw, ok := object["mcpServers"]; ok && string(raw) == "null" {
-		return Registration{}, false, errors.New("Claude mcpServers must be an object; nothing changed")
+		return nil, errors.New("Claude mcpServers must be an object; nothing changed")
 	}
-	r, ok := doc.Servers[id]
-	return Registration(r), ok, nil
+	entries := map[string]Registration{}
+	for key, r := range doc.Servers {
+		entries[key] = Registration(r)
+	}
+	return entries, nil
 }
 func (adapter *ClaudeDesktopAdapter) Set(ctx context.Context, r RegistrationRequest) error {
 	if !idPattern.MatchString(r.ID) {
 		return errors.New("Invalid integration ID")
 	}
-	old, exists, err := adapter.Read(r.ID)
+	entries, err := adapter.entries(r.ID)
 	if err != nil {
 		return err
 	}
-	if exists && !owned(old, r.ID) {
-		return errors.New("Refusing to modify an external MCP entry")
-	}
-	if !r.Enabled && !exists {
-		return nil
-	}
-	if r.Enabled && exists && old.Command == r.Executable && (old.Enabled == nil || *old.Enabled) {
-		return nil
+	plan, err := planRegistration(entries, adapter.ID(), r)
+	if err != nil || plan.done {
+		return err
 	}
 	if r.Enabled && adapter.host.find(adapter) == "" {
 		return errors.New("Install Claude Desktop first or use its standard user configuration location")
 	}
-	return adapter.setDesktop(r.ID, r.Enabled, r.Executable)
+	return adapter.setDesktop(r)
 }
 func (i *ClaudeDesktopAdapter) Settings(id string) (ClientSettings, error) {
-	return ClientSettings{Title: "Claude Desktop · MCP settings", ConfigPath: i.configPath, Instructions: "In Claude, open:\nSettings → Desktop app → Developer\n\nThis is where you can check local MCP servers and their logs. Restart Claude after Save & Connect to load updated settings.", URL: &url.URL{Scheme: "claude", Host: "claude.ai", Path: "/new"}, ActionLabel: "Open Claude Desktop", OpenOnShow: true, Unavailable: "Configured · desktop app unavailable"}, nil
+	return ClientSettings{Title: "Claude Desktop · MCP settings", ConfigPath: i.configPath, Instructions: "In Claude, open:\nSettings → Desktop app → Developer\n\nThis is where you can check local MCP servers and their logs. Restart Claude after Save & Apply to load updated settings.", URL: &url.URL{Scheme: "claude", Host: "claude.ai", Path: "/new"}, ActionLabel: "Open Claude Desktop", OpenOnShow: true, Unavailable: "Configured · desktop app unavailable"}, nil
 }
 
 type desktopRegistration struct {

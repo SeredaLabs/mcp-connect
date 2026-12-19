@@ -1,7 +1,38 @@
 /* No analytics, fingerprinting or requests to third-party detection services. */
 'use strict';
-const release = '0.4.14';
-const base = `https://github.com/SeredaLabs/mcp-connect/releases/download/v${release}/`;
+const releases = 'https://github.com/SeredaLabs/mcp-connect/releases';
+let base = '';
+function packageNames(os,arch) {
+ const suffix=os==='darwin'?'installer.pkg':os==='windows'?'setup.exe':null;
+ const installer=os==='linux'?`mcp-connect-linux-${arch}.deb`:`mcp-connect-${os}-${arch}-${suffix}`;
+ const portable=`mcp-connect-${os}-${arch}-portable.${os==='linux'?'tar.gz':'zip'}`;
+ return {installer,portable};
+}
+function selectRelease(items) {
+ const required = ['SHA256SUMS.txt'];
+ for(const os of ['darwin','linux','windows']) {
+  for(const arch of ['amd64','arm64']) required.push(...Object.values(packageNames(os,arch)));
+ }
+ return items.filter(r=>{
+  if(r.draft || !r.published_at || r.author?.login!=='SeredaLabs' || !/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(r.tag_name)) return false;
+  const names=new Set(r.assets.filter(a=>a.state==='uploaded' && a.size>0).map(a=>a.name));
+  return required.every(name=>names.has(name));
+ }).sort((a,b)=>b.tag_name.localeCompare(a.tag_name,'en',{numeric:true}))[0];
+}
+async function loadRelease() {
+ try {
+  const response=await fetch('https://api.github.com/repos/SeredaLabs/mcp-connect/releases?per_page=10',
+   {credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok) return;
+  const release=selectRelease(await response.json());
+  if(!release) return;
+  const tag=release.tag_name;
+  base=releases+'/download/'+tag+'/';
+  $('all').href=releases+'/tag/'+tag;
+  $('version').textContent=tag.slice(1)+(release.prerelease?' · Preview':'');
+  render();
+ } catch { /* Keep the GitHub Releases links when the API is unavailable. */ }
+}
 const $ = id => document.getElementById(id);
 let uk = /^uk\b/i.test(navigator.language);
 const copy = {
@@ -36,15 +67,15 @@ function render() {
  $('archHint').textContent=os&&!arch?t.archHint:'';
  $('requirements').textContent=t[os]||'';
  const ready=!!os&&!!arch;
- const suffix=os==='darwin'?'installer.pkg':os==='windows'?'setup.exe':null;
- const installer=os==='linux'?`mcp-connect-linux-${arch}.deb`:`mcp-connect-${os}-${arch}-${suffix}`;
- const portable=`mcp-connect-${os}-${arch}-portable.${os==='linux'?'tar.gz':'zip'}`;
+ const {installer,portable}=packageNames(os,arch);
  for(const [id,file] of [['installer',installer],['portable',portable]]) {
   const link=$(id); link.classList.toggle('disabled',!ready); link.setAttribute('aria-disabled',String(!ready));
-  if(ready) link.href=base+file; else link.removeAttribute('href');
+  if(ready) link.href=base?base+file:releases; else link.removeAttribute('href');
  }
  $('installer').textContent=ready?`${t.download} · ${$('os').selectedOptions[0].textContent} ${arch==='arm64'?'ARM64':'Intel / AMD'}`:t.choose;
  $('portable').textContent=t.portable;
+ if(!base) $('installer').textContent=uk?'Вибрати пакунок на GitHub':'Choose a package on GitHub';
+ $('portable').hidden=!base;
 }
 async function init() {
  const ua=navigator.userAgent; const data=navigator.userAgentData;
@@ -59,3 +90,4 @@ $('os').addEventListener('change',()=>{$('arch').value='';render();});
 $('arch').addEventListener('change',render);
 $('language').addEventListener('click',()=>{uk=!uk;render();});
 init();
+loadRelease();

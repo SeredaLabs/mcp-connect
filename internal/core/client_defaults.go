@@ -12,9 +12,9 @@ type clientDefinition struct {
 }
 
 var clientDefinitions = []clientDefinition{
-	{"codex", "Codex", func(c Connection) bool { return c.Codex }},
-	{chatGPTClientID, "ChatGPT Desktop", func(c Connection) bool { return c.ChatGPT }},
-	{"claude", "Claude Code", func(c Connection) bool { return c.Claude }},
+	{"codex", "ChatGPT & Codex", func(c Connection) bool { return c.Codex }},
+	{chatGPTClientID, "ChatGPT Plugin", func(c Connection) bool { return c.ChatGPT }},
+	{"claude", "Claude Code CLI", func(c Connection) bool { return c.Claude }},
 	{"claude-desktop", "Claude Desktop", func(c Connection) bool { return c.ClaudeDesktop }},
 }
 var ClientIDs = func() []string {
@@ -98,4 +98,26 @@ func bindClientAdapters(definitions []clientDefinition, adapters []ClientAdapter
 		return nil, fmt.Errorf("Client adapter has no definition")
 	}
 	return NewClientRegistry(bindings...)
+}
+
+// OpenAIChoice returns the requested registration and its alternative. Profiles
+// saved with both modes keep both until the user explicitly changes a checkbox.
+func (c Connection) OpenAIChoice() (selected, alternative string) {
+	if !c.Enabled || c.Codex == c.ChatGPT {
+		return "", ""
+	}
+	if c.Codex {
+		return "codex", chatGPTClientID
+	}
+	return chatGPTClientID, "codex"
+}
+
+// SetupAvailable checks the executable used for setup. A local plugin uses the
+// Codex launcher as well as the ChatGPT desktop application.
+func (i *Integrator) SetupAvailable(client string) bool {
+	a, err := i.adapter(client)
+	if err != nil || i.find(a) == "" {
+		return false
+	}
+	return client != chatGPTClientID || i.SetupAvailable("codex")
 }

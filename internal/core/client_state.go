@@ -3,12 +3,14 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 )
 
 type ClientState struct {
 	Compatibility ClientCompatibility
 	Registered    bool
+	Legacy        bool
 	Shared        bool
 	Disabled      bool
 	Repair        bool
@@ -35,11 +37,12 @@ func (i *Integrator) Inspect(client, id string) ClientState {
 	if !exists {
 		return s
 	}
-	if !owned(r, id) {
+	if !ownedBy(r, id, client) {
 		s.Err = errors.New("Name conflict: this entry belongs to another integration")
 		return s
 	}
 	s.Registered = true
+	s.Legacy = len(r.Args) == 2
 	s.Disabled = r.Enabled != nil && !*r.Enabled
 	s.Repair = !samePath(r.Command, i.Executable)
 	return s
@@ -93,18 +96,37 @@ func (i *Integrator) Apply(ctx context.Context, c Connection, clients ...string)
 	if i.Clients == nil {
 		return ApplyReport{{Err: errors.New("Client registry unavailable")}}
 	}
+	targeted := len(clients) > 0
 	if len(clients) == 0 {
 		clients = i.Clients.IDs()
 	}
+	// Install and verify a replacement before removing the working mode.
+	// A targeted retry that requests only one client stays scoped to it.
+	first, old := c.OpenAIChoice()
+	switching := first != "" && slices.Contains(clients, first) && slices.Contains(clients, old)
+	if switching {
+		clients = slices.Clone(clients)
+		a, b := slices.Index(clients, first), slices.Index(clients, old)
+		if a > b {
+			clients[a], clients[b] = clients[b], clients[a]
+		}
+	}
+	replacementReady := false
 	var report ApplyReport
 	for _, client := range clients {
+		if switching && client == old && !replacementReady {
+			continue
+		}
 		binding, err := i.Clients.Lookup(client)
 		if err != nil {
 			report = append(report, ClientResult{Client: client, Err: err})
 			continue
 		}
 		on := c.Enabled && binding.Selected(c)
-		err = i.set(ctx, client, RegistrationRequest{ID: c.ID, Name: c.Name, Executable: i.Executable, Enabled: on})
+		err = i.set(ctx, client, RegistrationRequest{UpgradeRoute: targeted, ID: c.ID, Name: c.Name, Executable: i.Executable, Enabled: on})
+		if switching && client == first {
+			replacementReady = err == nil
+		}
 		report = append(report, ClientResult{Client: client, name: binding.Name, On: on, Err: err})
 	}
 	return report

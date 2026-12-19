@@ -8,38 +8,26 @@ import (
 	"github.com/SeredaLabs/mcp-connect/internal/core"
 )
 
-func clientStatus(s core.ClientState, chosen, pending, failed bool) (string, color.NRGBA) {
+func clientStatus(s core.ClientState, enabled, chosen, pending, failed, available bool) (string, color.NRGBA) {
+	if chosen && enabled && !available && s.Err == nil && (!s.Registered || s.Repair || s.Disabled) {
+		return "App not found", amberTone
+	}
 	if pending {
-		if chosen {
-			return "Will be added", amberTone
-		}
-		return "Will be removed", amberTone
+		return "Pending", amberTone
 	}
-	if failed {
-		return "Needs attention", redTone
+	if failed || s.Err != nil {
+		return "Setup failed", redTone
 	}
-	if s.Err != nil {
-		return "Check settings", redTone
+	if !enabled && !s.Registered {
+		return "Disabled", neutralTone
 	}
-	if s.Registered {
-		if !chosen {
-			return "Registered · will remove", amberTone
-		}
-		if s.Disabled {
-			return "Disabled in client", amberTone
-		}
-		if s.Repair {
-			return "Repair needed", amberTone
-		}
-		return "Registered", blueTone
+	if s.Registered != (chosen && enabled) || s.Disabled || s.Repair {
+		return "Pending", amberTone
 	}
-	if s.Shared {
-		return "Via OpenAI plugin", blueTone
+	if !chosen {
+		return "Not selected", neutralTone
 	}
-	if chosen {
-		return "Not registered", amberTone
-	}
-	return "Not registered", neutralTone
+	return "Configured", blueTone
 }
 
 func integrationSummary(results map[string]core.ClientResult) (string, int) {
@@ -50,27 +38,27 @@ func integrationSummary(results map[string]core.ClientResult) (string, int) {
 		if !ok {
 			continue
 		}
-		message := "Entry removed / not registered"
+		message := tr("No active entry")
 		if r.On {
-			message = "Registered · restart the client"
+			message = tr("Configured · restart the client")
 			if client == "chatgpt" {
-				message = "Plugin installed · enable in a local-execution chat"
+				message = tr("Plugin installed · enable in a local-execution chat")
 			}
 		}
 		if r.Err != nil {
 			failed++
-			message = r.Err.Error() + " · use Retry"
+			message = tr(r.Err.Error()) + tr(" · use Retry")
 		}
 		lines = append(lines, core.ClientName(client)+": "+message)
 	}
-	lines = append(lines, "Registration does not confirm that the client has loaded its tools.")
+	lines = append(lines, tr("Registration does not confirm that the client has loaded its tools."))
 	if codex, ok := results["codex"]; ok && codex.On {
 		if plugin, ok := results["chatgpt"]; ok && plugin.On {
-			lines = append(lines, "OpenAI: the plugin may also appear in Codex. If both entries appear, enable only one in that Codex session.")
+			lines = append(lines, tr("OpenAI: the plugin may also appear in Codex. If both entries appear, enable only one in that Codex session."))
 		}
 	}
 	if failed > 0 {
-		lines = append([]string{fmt.Sprintf("%d client action(s) need attention. Successful actions are retained.", failed)}, lines...)
+		lines = append([]string{fmt.Sprintf(tr("%d client action(s) need attention. Successful actions are retained."), failed)}, lines...)
 	}
 	return strings.Join(lines, "\n"), failed
 }

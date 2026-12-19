@@ -217,4 +217,62 @@ jobs:
             dist/*-setup.exe
             dist/*.deb
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
+
+  release-checks:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p 'test_release.py'
+      - run: node --test scripts/download.test.js
+      - name: Check for an unpublished version on main
+        id: version
+        if: github.repository == 'SeredaLabs/mcp-connect' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(sed -n 's/^const Version = "\([0-9.]*\)"$/v\1/p' internal/core/store.go)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name')
+          if ! grep -Fxq "$tag" <<< "$published"; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: [native, release-checks]
+    if: github.repository == 'SeredaLabs/mcp-connect' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.release-checks.outputs.tag != ''
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      TAG: ${{ needs.release-checks.outputs.tag }}
+      PACKAGES: ${{ github.workspace }}/dist/release-packages
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Collect native packages from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --pattern 'mcp-connect-*' --dir "$PACKAGES"
+      - name: Verify and publish preview as SeredaLabs
+        env:
+          GH_TOKEN: ${{ secrets.SEREDALABS_RELEASE_TOKEN }}
+        run: python3 scripts/release.py
+      - name: Verify public downloads without credentials
+        run: |
+          cd "$PACKAGES"
+          mkdir public
+          for file in SHA256SUMS.txt mcp-connect-*/*; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 5 --retry-all-errors \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/${file##*/}" \
+              -o "public/${file##*/}"
+            cmp "$file" "public/${file##*/}"
+          done

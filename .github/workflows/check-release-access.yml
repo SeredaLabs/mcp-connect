@@ -1,0 +1,45 @@
+name: Verify SeredaLabs release access
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/check-release-access.yml]
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'SeredaLabs/mcp-connect' && github.ref == 'refs/heads/main'
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify author, draft, upload and edit access without publishing
+        env:
+          GH_TOKEN: ${{ secrets.SEREDALABS_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api user --jq .login)" = SeredaLabs
+          echo 'Authenticated as SeredaLabs'
+          repo="$GITHUB_REPOSITORY"
+          tag="access-check-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          api="repos/$repo/releases"
+          gh release create "$tag" -R "$repo" --target "$GITHUB_SHA" --draft \
+            --prerelease --title "$tag" --generate-notes --notes "Temporary permission check"
+          id=$(gh release view "$tag" -R "$repo" --json databaseId --jq .databaseId)
+          [[ "$id" =~ ^[0-9]+$ ]]
+          cleanup() {
+            if gh api "$api/$id" | jq -e --arg tag "$tag" '.draft and .tag_name == $tag' >/dev/null; then
+              gh api -X DELETE "$api/$id"
+              echo "Removed temporary draft $id"
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          echo "$GITHUB_SHA" > probe.txt
+          gh release upload "$tag" -R "$repo" probe.txt
+          gh release edit "$tag" -R "$repo" --draft=true --title "Access verified $tag"
+          digest="sha256:$(sha256sum probe.txt | cut -d' ' -f1)"
+          gh api "$api/$id" | jq -e --arg digest "$digest" --arg sha "$GITHUB_SHA" '
+            .draft and .author.login == "SeredaLabs" and .target_commitish == $sha and
+            .assets[0].digest == $digest and .assets[0].state == "uploaded"'
+          echo 'Draft author SeredaLabs, upload SHA-256 and edit verified'

@@ -100,3 +100,45 @@ func TestInspectDisabledCodexRegistration(t *testing.T) {
 		t.Fatal(state)
 	}
 }
+
+// Both OpenAI modes can expose the same server. Never remove the previous
+// registration if the replacement failed, even when the plugin runs second.
+type switchAdapter struct {
+	additionalAdapter
+	id string
+}
+
+func (a *switchAdapter) ID() string { return a.id }
+func TestOpenAIReplacementOrder(t *testing.T) {
+	for _, direct := range []bool{true, false} {
+		c := Connection{Enabled: true, ID: NewID(), Codex: direct, ChatGPT: !direct}
+		codex, plugin := &switchAdapter{id: "codex"}, &switchAdapter{id: "chatgpt"}
+		reg, err := NewClientRegistry(
+			ClientBinding{codex, "Direct", func(c Connection) bool { return c.Codex }},
+			ClientBinding{plugin, "Plugin", func(c Connection) bool { return c.ChatGPT }},
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := &Integrator{Clients: reg}
+		first, old := codex, plugin
+		if !direct {
+			first, old = plugin, codex
+		}
+		first.fail = true
+		report := i.Apply(context.Background(), c)
+		if report.Err() == nil || len(old.requests) != 0 {
+			t.Fatal("failed switch removed prior mode", report)
+		}
+		first.fail = false
+		report = i.Apply(context.Background(), c, old.id, first.id)
+		if report.Err() != nil || len(report) != 2 || report[0].Client != first.id || !report[0].On || report[1].On || len(old.requests) != 1 {
+			t.Fatal("incorrect switch", report)
+		}
+		c.ChatGPT, c.Codex = true, true
+		report = i.Apply(context.Background(), c)
+		if len(report) != 2 || !report[0].On || !report[1].On {
+			t.Fatal("legacy choices lost", report)
+		}
+	}
+}

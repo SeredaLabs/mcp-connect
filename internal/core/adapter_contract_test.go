@@ -49,7 +49,7 @@ func TestAdapterContract(t *testing.T) {
 					t.Fatal("repeat changed registration")
 				}
 				r, ok, err := f.adapter.Read(f.request.ID)
-				if err != nil || !ok || !owned(r, f.request.ID) || !samePath(r.Command, f.request.Executable) {
+				if err != nil || !ok || !ownedBy(r, f.request.ID, f.adapter.ID()) || len(r.Args) != 3 || !samePath(r.Command, f.request.Executable) {
 					t.Fatal("unverified success", r, ok, err)
 				}
 				f.request.Executable = filepath.Join(f.host.Home, "New App With Spaces", "connect")

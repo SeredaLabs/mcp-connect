@@ -112,6 +112,7 @@ func TestInstalledCLIsIsolated(t *testing.T) {
 		return cmd.Run()
 	}
 	id := NewID()
+	i.DisplayName = "Demo workspace"
 	for _, client := range []string{"claude", "codex"} {
 		if e := i.Set(context.Background(), client, id, true); e != nil {
 			t.Fatal(client, e)
@@ -120,8 +121,8 @@ func TestInstalledCLIsIsolated(t *testing.T) {
 			t.Fatal(client, e)
 		}
 		b, _ := os.ReadFile(fixturePath(i, client))
-		if !strings.Contains(string(b), "keep-me") {
-			t.Fatal("external entry lost")
+		if !strings.Contains(string(b), "keep-me") || !strings.Contains(string(b), "demo-workspace") {
+			t.Fatal("external entry or display name missing")
 		}
 		if e := i.Set(context.Background(), client, id, false); e != nil {
 			t.Fatal(client, e)

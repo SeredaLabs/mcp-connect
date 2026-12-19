@@ -10,6 +10,8 @@ choose registration mechanisms. Profile flags and stable IDs remain unchanged.
 
 Here, a client adapter manages local registration. The `mcp-connect serve <profile-ID>` process is the separate runtime transport started by an AI client; its authentication, vault access and recovery behavior are outside this refactor.
 
+The compact UI in 0.4.15 makes the existing `enabled` flag independent of automatic client choices; no profile-format migration is needed. Universal setup uses the existing stdio bridge. VS Code export-only guidance and both configuration formats live in `adapter_vscode.go`, outside the coordinator and GUI. This helper neither registers a client nor reports compatibility as verified. Native Copilot uses `mcpServers`; deprecated Local uses `servers`. See [VS Code configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration). Saving an active profile without selected clients in the older 0.4.14 UI can disable it.
+
 ## Operation contract
 
 ```go
@@ -51,8 +53,7 @@ The [contract source](../internal/core/client_adapter.go) defines normalized reg
   own npm entrypoint; Windows launchers are never passed to a shell.
 
 `ClientAdapter` exposes `ID`, `Read`, `Set`, `Detect` and `Settings` operations.
-`Set` receives only the profile ID/name, application executable and desired enabled
-state. A successful mutation must inspect its resulting registration. `Settings`
+`Set` receives the profile ID/name, executable, desired enabled state and optional route upgrade flag. A successful mutation must inspect its resulting registration. `Settings`
 returns guidance and actions for the GUI to render; the GUI owns no registration
 paths or CLI instructions. All clients use `Integrator.Settings`; no vendor-specific
 setup facade is needed in the coordinator. A small optional `ReadShared` operation
@@ -93,8 +94,7 @@ executables and permission failures. Other command failures advise checking clie
 configuration/version and updating MCP Connect or the client; arbitrary stderr is
 not displayed. There is no version matrix or compatibility framework.
 
-Ownership remains an absolute application command with exactly `serve <profile-ID>`
-arguments. External entries are never replaced or removed. Desktop JSON retains
+Ownership remains an absolute application command with `serve <profile-ID>` and an optional matching adapter ID. External entries are never replaced or removed. Desktop JSON retains
 unrelated values. Plugin receipts, cache containment and symlink checks protect
 managed files and directories. Configuration stores no credentials. Profile,
 transport, authentication, vault and remote-session formats are unaffected.
@@ -143,3 +143,13 @@ installation or behavior on another operating system.
 4. Verify independent apply/retry failures and preservation of existing client registrations. Do not add a vendor dispatch branch to `Integrator`.
 
 For the current release, [0.4.13 native CI](https://github.com/SeredaLabs/mcp-connect/actions/runs/39031665077) passed all six package/upgrade targets. Local tests separately exercised the contract suite, installed client CLIs, GUI and macOS vault, including the race detector. Unknown upstream versions still remain `unknown`.
+
+## Session status in 0.4.18
+
+New registrations supply the adapter ID as a third argument. For an existing entry, click **Configured**, choose **Enable live status** and restart the client. Untagged sessions appear under **Manual or legacy** in the profile history. ChatGPT Desktop and Codex share one route. Route labels identify the registration and are never used for authorization.
+
+**Connected** indicates an active bridge after the MCP handshake. **Tools loaded** means the bridge wrote the final tool list page to the local client transport. Individual chats may still restrict tools. A crashed session can remain visible for about 15 seconds.
+
+**Activity** displays up to 100 recent events for the profile and current endpoint. Select a failed event to see guidance. Private DNS or routing errors suggest checking the VPN. The app does not inspect VPN state.
+
+Local activity files contain timestamps, registration labels, event types, short tool names, failure flags, issue categories and an endpoint fingerprint. Arguments, results and credentials are excluded. Each session retains up to 40 events. Starting a new session keeps up to 19 previous inactive sessions. Deleting the profile removes its history.

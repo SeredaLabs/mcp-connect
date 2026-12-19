@@ -46,7 +46,10 @@ func run() error {
 		}
 		return nil
 	case "serve", "test":
-		if len(args) != 2 {
+		route := "manual"
+		if args[0] == "serve" && len(args) == 3 && core.ValidRoute(args[2]) {
+			route = args[2]
+		} else if len(args) != 2 {
 			return fmt.Errorf("Usage: mcp-connect %s <connection-id>", args[0])
 		}
 		c, e := store.Find(args[1])
@@ -69,7 +72,7 @@ func run() error {
 		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer cancel()
 		if args[0] == "serve" {
-			return core.Bridge(ctx, c.URL, cred, os.Stdin, os.Stdout)
+			return store.Serve(ctx, c, route, cred, os.Stdin, os.Stdout)
 		}
 		ctx, timeout := context.WithTimeout(ctx, 30*time.Second)
 		defer timeout()

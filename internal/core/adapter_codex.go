@@ -24,24 +24,36 @@ func NewCodexAdapter(host *Integrator, path string) *CodexAdapter {
 }
 func (i *CodexAdapter) ID() string { return "codex" }
 func (i *CodexAdapter) Read(id string) (Registration, bool, error) {
+	entries, err := i.entries(id)
+	if err != nil {
+		return Registration{}, false, err
+	}
+	key, err := registrationKey(entries, id, i.ID())
+	r, ok := entries[key]
+	return r, ok, err
+}
+func (i *CodexAdapter) entries(id string) (map[string]Registration, error) {
 	if !idPattern.MatchString(id) {
-		return Registration{}, false, errors.New("Invalid integration ID")
+		return nil, errors.New("Invalid integration ID")
 	}
 	b, err := os.ReadFile(i.configPath)
 	if os.IsNotExist(err) {
-		return Registration{}, false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return Registration{}, false, errors.New("Cannot read client configuration")
+		return nil, errors.New("Cannot read client configuration")
 	}
 	var doc struct {
 		Servers map[string]codexRegistration `toml:"mcp_servers"`
 	}
 	if toml.Unmarshal(b, &doc) != nil {
-		return Registration{}, false, errors.New("Codex configuration is invalid; nothing changed")
+		return nil, errors.New("Codex configuration is invalid; nothing changed")
 	}
-	r, ok := doc.Servers[id]
-	return Registration(r), ok, nil
+	entries := map[string]Registration{}
+	for key, r := range doc.Servers {
+		entries[key] = Registration(r)
+	}
+	return entries, nil
 }
 func (i *CodexAdapter) run(ctx context.Context, bin string, args ...string) error {
 	command, argv, err := openAICommand(bin, args)
@@ -56,10 +68,15 @@ func (i *CodexAdapter) run(ctx context.Context, bin string, args ...string) erro
 func (adapter *CodexAdapter) Set(ctx context.Context, request RegistrationRequest) error {
 	i := adapter
 	client, id, on := i.ID(), request.ID, request.Enabled
-	old, exists, done, e := registrationPreflight(i, request)
-	if e != nil || done {
+	entries, e := i.entries(id)
+	if e != nil {
 		return e
 	}
+	plan, e := planRegistration(entries, client, request)
+	if e != nil || plan.done {
+		return e
+	}
+	old, exists, previous, key := plan.old, plan.exists, plan.previous, plan.key
 	find := i.host.Find
 	if find == nil {
 		find = func(string) string { return i.Detect() }
@@ -80,16 +97,23 @@ func (adapter *CodexAdapter) Set(ctx context.Context, request RegistrationReques
 		}
 		return nil
 	}
-	remove := func() error { return run("mcp", "remove", id) }
-	add := func(command string) error { return run("mcp", "add", id, "--", command, "serve", id) }
+	remove := func() error { return run("mcp", "remove", previous) }
+	add := func(alias, command string, args ...string) error {
+		return run(append([]string{"mcp", "add", alias, "--", command}, args...)...)
+	}
 	if !on {
 		if e = remove(); e != nil {
 			return e
 		}
 	} else {
-		if e = add(request.Executable); e != nil {
+		if exists && previous != key {
+			if e = remove(); e != nil {
+				return e
+			}
+		}
+		if e = add(key, request.Executable, "serve", id, client); e != nil {
 			if exists {
-				_ = add(old.Command)
+				_ = add(previous, old.Command, old.Args...)
 			}
 			return e
 		}
@@ -104,7 +128,7 @@ func (i *CodexAdapter) ReadShared(id string) (Registration, bool, error) {
 	return i.shared(id)
 }
 func (i *CodexAdapter) Settings(id string) (ClientSettings, error) {
-	return ClientSettings{Title: "Codex settings", URL: &url.URL{Scheme: "codex", Host: "settings"}, Instructions: "Open Settings in the OpenAI desktop app. If you use only Codex CLI, its settings are in: " + i.configPath, Direct: true}, nil
+	return ClientSettings{Title: "ChatGPT & Codex · MCP settings", URL: &url.URL{Scheme: "codex", Host: "settings"}, Instructions: "In ChatGPT Desktop, open Settings → MCP servers. Codex uses the same local configuration at " + i.configPath, Direct: true}, nil
 }
 
 type codexRegistration struct {
