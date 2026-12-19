@@ -4,6 +4,10 @@
 
 [← Overview](../README.md) · [Security](../SECURITY.md)
 
+## Updating to 0.4.19
+
+Updated Fyne to 2.8.5, MCP Go SDK to 1.9.1, go-keyring to 0.2.9 and x/sys to 0.51.0. Existing 0.4.18 profiles need no configuration changes.
+
 ## Updating to 0.4.18
 
 For an older entry, choose **Configured → Enable live status** and restart the client. New registrations use a readable profile name such as `smartlogistic-dev`. Clients decide whether to display the supplied icon and publisher information. ChatGPT and Codex share one status.

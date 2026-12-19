@@ -5,7 +5,7 @@
 </h1>
 
 [![Build](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/SeredaLabs/mcp-connect/actions/workflows/build.yml)
-[![Preview](https://img.shields.io/badge/release-0.4.18%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
+[![Preview](https://img.shields.io/badge/release-0.4.19%20preview-f59e0b)](https://github.com/SeredaLabs/mcp-connect/releases)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-blue)](#platforms)
 [![License](https://img.shields.io/badge/license-MIT-purple)](LICENSE)
 
@@ -19,13 +19,13 @@ MCP Connect is a compact desktop utility for connecting AI clients to HTTPS MCP 
 
 ## 🆕 Current release
 
-[**0.4.18 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.18) Open **Details** to check the server and app sessions or **Activity** to review tool calls and recent failures. Network errors now include guidance on when to check a VPN.
+[**0.4.19 Preview**](https://github.com/SeredaLabs/mcp-connect/releases/tag/v0.4.19) Updated Fyne to 2.8.5, MCP Go SDK to 1.9.1, go-keyring to 0.2.9 and x/sys to 0.51.0. Existing 0.4.18 profiles need no configuration changes.
 
 <a id="see-it-in-action"></a>
 
-## 🎬 MCP Connect 0.4.18 in action
+## 🎬 MCP Connect 0.4.19 in action
 
-![A demo profile showing the three authentication options, selecting Claude Desktop and choosing Save & Apply](assets/demo/mcp-connect-0.4.18-en.gif)
+![A demo profile showing the three authentication options, selecting Claude Desktop and choosing Save & Apply](assets/demo/mcp-connect-0.4.19-en.gif)
 
 The demo adds Claude Desktop to a saved ChatGPT and Codex profile. **Save & Apply** changes the local setup status from **Pending** to **Configured**. To check server access and see available tools, choose **Test Server**, then **Details**.
 
@@ -158,7 +158,7 @@ Use a separate server account with minimum permissions. MCP Connect does not cha
 
 This preview is intended for developers and early testers. The macOS application is ad-hoc signed; PKG installers are unsigned and not notarized. Windows applications and installers have no publisher signature. OS publisher warnings may appear.
 
-Native CI runs unit/contract tests, dependency checks, package builds, installed upgrades from 0.4.13 and Windows/Linux removal checks. Linux AMD64 also runs the race detector. Release notes link the validated run and package checksums.
+Native CI runs unit/contract tests, dependency checks, package builds, installed upgrades from 0.4.18 and Windows/Linux removal checks. Linux AMD64 also runs the race detector. Release notes link the validated run and package checksums.
 
 Native window checks use empty disposable profiles. Linux uses Xvfb/software OpenGL; hosted macOS/Windows environments may be unavailable or unconfirmed, which is recorded separately from a passing GUI check. These checks do not certify manual graphical operation on every platform or compatibility with every AI-client version. Windows ARM64 graphical support remains experimental; physical Intel Mac and macOS 13 GUI behavior still need confirmation.
 

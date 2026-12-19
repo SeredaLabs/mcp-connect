@@ -18,27 +18,27 @@ jobs:
           - runner: macos-15
             os: darwin
             arch: arm64
-            previous-sha256: 63f9e2ac35a3795f756b635084d1f3cecca5dbb48bc8739537cf1883c676b75e
+            previous-sha256: dd12dba6894a05230e07248e7bd0652cca4086faf034b1190183f4f5ad27ac9e
           - runner: macos-15-intel
             os: darwin
             arch: amd64
-            previous-sha256: dd47cb4e0052c578fb46820570ac15abf63200a1df685115b4e67079c77187b0
+            previous-sha256: 7f134805a7fd6cb104b1dfe12701702b120520b3fb1d7cfea3ff13fa2a3c5450
           - runner: ubuntu-24.04
             os: linux
             arch: amd64
-            previous-sha256: e9fcddf1175dbb275911bcedb15c6bdb27313eb4e6b8e0bb08291d413d168e1d
+            previous-sha256: 0763579fdf74907231e6ce2cd73051a8d35dcd12dac6038f121b0a7531f277e3
           - runner: ubuntu-24.04-arm
             os: linux
             arch: arm64
-            previous-sha256: 0339f56ce556533ee972ddd1344d831b8e05c060c306bf8f412f05ac18e80184
+            previous-sha256: 9af11050c577ea7058d97bbb3844a75e377cfe50bc26fd39c56352e171d37179
           - runner: windows-2025
             os: windows
             arch: amd64
-            previous-sha256: 14782c73eff41c3f1b8c0745f9a5345d4d8aba9dbfe4de4dd62b5deecb4bd9ba
+            previous-sha256: d97591c35acfc8731055d1d6bae6d9c03140ce3225223d668b417060420077af
           - runner: windows-11-arm
             os: windows
             arch: arm64
-            previous-sha256: 6423b5f7c9efb1a60e49c230cf7b78fcd35a6b2b0fa0e7a7b6296c890a63bd7d
+            previous-sha256: 7c00062a136c56c72a4d99908f580b90142aacbc645fdb2405420f5ce7b8241f
     timeout-minutes: 30
     runs-on: ${{ matrix.runner }}
     steps:
@@ -152,15 +152,15 @@ jobs:
           fi
           previous="$RUNNER_TEMP/$filename"
           curl --proto '=https' --tlsv1.2 --fail --location --retry 3 \
-            "https://github.com/SeredaLabs/mcp-connect/releases/download/v0.4.13/$filename" --output "$previous"
+            "https://github.com/SeredaLabs/mcp-connect/releases/download/v0.4.18/$filename" --output "$previous"
           if [ '${{ matrix.os }}' = darwin ]; then
             echo '${{ matrix.previous-sha256 }}'"  $previous" | shasum -a 256 -c -
             sudo installer -pkg "$previous" -target /
-            test "$(/Applications/'MCP Connect.app'/Contents/MacOS/mcp-connect version)" = '0.4.13'
+            test "$(/Applications/'MCP Connect.app'/Contents/MacOS/mcp-connect version)" = '0.4.18'
           else
             echo '${{ matrix.previous-sha256 }}'"  $previous" | sha256sum -c -
             sudo apt-get install -y "$previous"
-            test "$(mcp-connect version)" = '0.4.13'
+            test "$(mcp-connect version)" = '0.4.18'
           fi
       - name: Prepare existing installation for upgrade (Windows)
         if: matrix.os == 'windows'
@@ -168,12 +168,12 @@ jobs:
         run: |
           $filename = 'mcp-connect-windows-${{ matrix.arch }}-setup.exe'
           $previous = Join-Path $env:RUNNER_TEMP $filename
-          Invoke-WebRequest "https://github.com/SeredaLabs/mcp-connect/releases/download/v0.4.13/$filename" -OutFile $previous
+          Invoke-WebRequest "https://github.com/SeredaLabs/mcp-connect/releases/download/v0.4.18/$filename" -OutFile $previous
           if ((Get-FileHash $previous -Algorithm SHA256).Hash.ToLowerInvariant() -ne '${{ matrix.previous-sha256 }}') { throw 'Previous installer hash mismatch' }
           $process = Start-Process $previous -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw 'Previous installation failed' }
           $binary = Join-Path $env:LOCALAPPDATA 'Programs\MCP Connect\mcp-connect.exe'
-          if ((& $binary version) -ne '0.4.13') { throw 'Previous installed version mismatch' }
+          if ((& $binary version) -ne '0.4.18') { throw 'Previous installed version mismatch' }
       - name: Check installed macOS package
         if: matrix.os == 'darwin'
         shell: bash

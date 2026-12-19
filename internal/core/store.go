@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-const Version = "0.4.18"
+const Version = "0.4.19"
 const Service = "eu.onecmcp.connect"
 
 type Credentials struct {

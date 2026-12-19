@@ -142,7 +142,7 @@ installation or behavior on another operating system.
 3. Add an explicit binding in `client_defaults.go`, including its stable ID, name and selection predicate; expose the choice in the GUI. If the choice needs persistence, decide its profile field explicitly.
 4. Verify independent apply/retry failures and preservation of existing client registrations. Do not add a vendor dispatch branch to `Integrator`.
 
-For the current release, [0.4.13 native CI](https://github.com/SeredaLabs/mcp-connect/actions/runs/39031665077) passed all six package/upgrade targets. Local tests separately exercised the contract suite, installed client CLIs, GUI and macOS vault, including the race detector. Unknown upstream versions still remain `unknown`.
+[0.4.13 native CI](https://github.com/SeredaLabs/mcp-connect/actions/runs/39031665077) passed all six package/upgrade targets. Local tests separately exercised the contract suite, installed client CLIs, GUI and macOS vault, including the race detector. Unknown upstream versions still remain `unknown`.
 
 ## Session status in 0.4.18
 
