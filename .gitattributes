@@ -1,3 +1,8 @@
 # Go tooling writes LF on every OS; keep dependency hygiene checks portable.
 go.mod text eol=lf
 go.sum text eol=lf
+
+# Keep release tooling, installers and the download site out of language statistics.
+scripts/** linguist-detectable=false
+packaging/** linguist-detectable=false
+docs/** linguist-detectable=false
